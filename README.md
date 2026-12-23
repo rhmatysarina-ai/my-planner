@@ -1,0 +1,8 @@
+# My planner as an installable app
+
+This folder is a complete web app (no build step). Put it on any HTTPS static host, for example Netlify Drop, Cloudflare Pages or GitHub Pages, open the address on a phone and choose "Add to Home Screen".
+
+- Data stays on that device. Move it from the Claude version with Preferences > Save a backup, then Restore a backup.
+- Barcodes are looked up on Open Food Facts.
+- Reading meal photos, labels and descriptions needs Claude, so those work only in the Claude version until a small server with a Claude API key is added. Never put an API key in these files.
+- For the App Store or Google Play, wrap this same folder with Capacitor.

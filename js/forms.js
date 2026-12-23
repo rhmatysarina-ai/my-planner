@@ -1,0 +1,70 @@
+// One dialog edits every kind of item, described by a list of fields: [name, label, type, options].
+const AREAS = ['Personal', 'Work', 'Home', 'Health', 'Money', 'Travel', 'Learning'];
+const COLOURS = [['blue', 'Blue'], ['rose', 'Rose'], ['sand', 'Sand'], ['lilac', 'Lilac']];
+const FORMS = {
+  task: ['task', [['t', 'What needs doing', 'text', 1], ['d', 'Day', 'date'], ['s', 'Starts', 'time'], ['e', 'Ends', 'time'], ['c', 'Colour', 'select', COLOURS], ['top', 'Top priority this week', 'check'], ['x', 'Notes', 'area']]],
+  habit: ['habit', [['t', 'Habit', 'text', 1], ['n', 'Days a week', 'select', [[7, 'Every day'], [6, '6 days'], [5, '5 days'], [4, '4 days'], [3, '3 days'], [2, '2 days'], [1, 'Once']]], ['x', 'Why it matters', 'text'], ['cv', 'Picture', 'cover']]],
+  routine: ['routine', [['t', 'Name', 'text', 1], ['w', 'Clears itself', 'select', [['morning', 'Every morning'], ['evening', 'Every evening'], ['week', 'Every week'], ['month', 'Every month']]], ['s', 'Time', 'time'], ['steps', 'Steps, one per line', 'lines']]],
+  project: ['project', [['t', 'Project', 'text', 1], ['a', 'Area', 'select', AREAS], ['x', 'What it is', 'area'], ['by', 'Finish by', 'date'], ['steps', 'Steps, one per line', 'steps'], ['cv', 'Picture', 'cover']]],
+  goal: ['goal', [['t', 'Goal', 'text', 1], ['a', 'Area', 'select', AREAS], ['by', 'By month', 'month'], ['x', 'Why you want it', 'area'], ['tgt', 'Number to reach, if it has one', 'number'], ['now', 'Where you are now', 'number'], ['steps', 'Steps, one per line', 'steps'], ['cv', 'Picture', 'cover']]],
+  bucket: ['dream', [['t', 'Dream', 'text', 1], ['a', 'Kind', 'select', ['Travel', 'Adventure', 'Learn', 'Experience']], ['x', 'Notes', 'area'], ['cv', 'Picture', 'cover']]],
+  month: ['plan for the month', [['t', 'What', 'text', 1], ['m', 'Month', 'month', 1], ['c', 'Colour', 'select', COLOURS]]],
+  board: ['vision board card', [['cv', 'Picture', 'cover'], ['t', 'Or words', 'text']]],
+  txn: ['entry', [['t', 'What for', 'text', 1], ['amt', 'Amount', 'number', 1], ['dir', 'Type', 'select', [['out', 'Money out'], ['in', 'Money in']]], ['cat', 'Budget', 'cat'], ['trip', 'Trip', 'trip'], ['d', 'Date', 'date', 1]]],
+  budget: ['budget', [['t', 'Category', 'text', 1], ['lim', 'Monthly limit', 'number', 1]]],
+  bill: ['bill', [['t', 'Bill', 'text', 1], ['amt', 'Amount', 'number', 1], ['day', 'Day of the month', 'number']]],
+  pot: ['saving goal', [['t', 'Saving for', 'text', 1], ['now', 'Saved so far', 'number'], ['tgt', 'Target', 'number', 1]]],
+  trip: ['trip', [['t', 'Place', 'text', 1], ['x', 'Country', 'text'], ['from', 'Leave', 'date'], ['to', 'Return', 'date'], ['out', 'Outbound, time and number', 'text'], ['home', 'Way home, time and number', 'text'], ['stay', 'Where you stay', 'text'], ['bud', 'Budget', 'number'], ['steps', 'To do, one per line', 'steps'], ['pack', 'Packing, one per line', 'steps'], ['cv', 'Picture', 'cover']]],
+  chore: ['chore', [['t', 'Chore', 'text', 1], ['r', 'Room', 'text'], ['w', 'Day', 'select', WD.map((x, i) => [i, x])]]],
+  job: ['job', [['t', 'Job', 'text', 1], ['x', 'Notes', 'area']]],
+  shop: ['shopping item', [['t', 'Item', 'text', 1], ['l', 'List', 'select', ['Groceries', 'Home', 'Wishes']]]],
+  contact: ['contact', [['t', 'Name', 'text', 1], ['r', 'Who they are', 'text'], ['ph', 'Phone', 'text']]],
+  settings: ['preferences', [['name', 'Your name', 'text'], ['cur', 'Currency sign', 'text'], ['kcal', 'Calories a day (kcal)', 'number'], ['p', 'Protein (g)', 'number'], ['c', 'Carbohydrate (g)', 'number'], ['f', 'Fat (g)', 'number'], ['water', 'Water (ml)', 'number']]],
+};
+let F = null; // open form {kind, id, vals}
+const opts = (list, v) => list.map(o => { const [a, b] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(a)}" ${String(a) === String(v ?? '') ? 'selected' : ''}>${esc(b)}</option>`; }).join('');
+function field([n, label, type, o], v) {
+  const id = 'f-' + n, req = o === 1 ? 'required' : '';
+  const wrap = h => `<div class="fld ${/area|lines|steps|cover|check/.test(type) || n === 't' ? 'wide' : ''}"><label for="${id}">${esc(label)}</label>${h}</div>`;
+  const inp = (t, x = '') => wrap(`<input id="${id}" name="${n}" type="${t}" value="${esc(v)}" ${req} ${x} autocomplete="off">`);
+  switch (type) {
+    case 'number': return inp('text', 'inputmode="decimal"');
+    case 'area': return wrap(`<textarea id="${id}" name="${n}" rows="2">${esc(v)}</textarea>`);
+    case 'lines': return wrap(`<textarea id="${id}" name="${n}" rows="6">${esc((v || []).join('\n'))}</textarea>`);
+    case 'steps': return wrap(`<textarea id="${id}" name="${n}" rows="4">${esc((v || []).map(s => s.t).join('\n'))}</textarea>`);
+    case 'select': return wrap(`<select id="${id}" name="${n}">${opts(o, v)}</select>`);
+    case 'cat': return wrap(`<select id="${id}" name="${n}">${opts([['', 'None'], ...all('budget').map(b => [b.id, b.t])], v)}</select>`);
+    case 'trip': return wrap(`<select id="${id}" name="${n}">${opts([['', 'None'], ...all('trip').map(b => [b.id, b.t])], v)}</select>`);
+    case 'check': return `<label class="fld wide tick"><input type="checkbox" id="${id}" name="${n}" ${v ? 'checked' : ''}> ${esc(label)}</label>`;
+    case 'cover': return `<fieldset class="fld wide"><legend>${esc(label)}</legend><input type="hidden" id="${id}" name="${n}" value="${esc(v)}"><div class="covers">
+      ${canPhoto() ? `<label class="cvb up ${photoSrc(v || '') ? 'on' : ''}" id="cvup">${photoSrc(v || '') ? `<img src="${esc(photoSrc(v))}" alt="Your photo">` : ic('image') + 'Your photo'}<input type="file" accept="image/*" data-c="coverfile"></label>` : ''}
+      ${Object.keys(SCENES).map(k => `<button type="button" class="cvb ${v === k ? 'on' : ''}" data-a="cover" data-v="${k}" aria-label="${SCENES[k][0]}">${scene(k)}</button>`).join('')}</div></fieldset>`;
+    default: return inp(type);
+  }
+}
+function openDlg(html) { const d = $('#dlg'); d.innerHTML = html; if (!d.open) d.showModal(); }
+function closeDlg() { $('#dlg').close(); }
+function form(kind, id, preset = {}) {
+  const [name, fs] = FORMS[kind], o = { ...(kind === 'settings' ? cfg() : get(id)), ...preset };
+  F = { kind, id };
+  openDlg(`<form data-f="save" class="sheet"><header><h2 id="dlgt">${kind === 'settings' ? 'Preferences' : (id ? 'Edit ' : 'New ') + name}</h2>${icb('x', 'Close', 'close')}</header>
+    <div class="flds">${fs.map(f => field(f, o[f[0]])).join('')}</div>
+    ${kind === 'settings' ? '<p class="hint">The food numbers start at the EU label reference for an average adult, plus 2 litres of water. Change them to what suits you or what your doctor or dietitian advised.</p>' : ''}
+    <footer>${id && kind !== 'settings' ? btn('Delete', 'remove', { id }, 'ghost') : ''}<button class="b main">Save</button></footer></form>`);
+}
+async function saveForm(el) {
+  const { kind, id } = F, old = get(id) || {}, o = {}, fd = new FormData(el);
+  for (const [n, , type] of FORMS[kind][1]) {
+    const v = String(fd.get(n) ?? '').trim();
+    if (type === 'number') o[n] = v === '' ? null : num(v);
+    else if (type === 'check') o[n] = !!fd.get(n);
+    else if (type === 'lines') o[n] = v.split('\n').map(s => s.trim()).filter(Boolean);
+    else if (type === 'steps') o[n] = v.split('\n').map(s => s.trim()).filter(Boolean).map(t => (old[n] || []).find(s => s.t === t) || { t, done: false });
+    else o[n] = v;
+  }
+  if (kind === 'habit' || kind === 'chore') { if ('n' in o) o.n = +o.n; if ('w' in o) o.w = +o.w; }
+  if (kind === 'board' && !o.t && !photoSrc(o.cv) && !o.cv) return toast('Pick a picture or write a few words.');
+  if (kind === 'settings') { for (const k of ['kcal', 'p', 'c', 'f', 'water']) o[k] = o[k] > 0 ? o[k] : DEFAULTS[k]; o.cur = o.cur || '€'; up('settings', 'settings', o); }
+  else if (id) patch(id, o); else put({ k: kind, ...o });
+  F = null; closeDlg();
+}
