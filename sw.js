@@ -1,6 +1,6 @@
 // Works offline: shows the saved copy, then refreshes it in the background.
-const C = 'planner-1', FILES = ['./', 'index.html', 'css/app.css', 'manifest.webmanifest', 'vendor/zxing.min.js', 'icons/icon-192.png', ...['icons', 'core', 'scenes', 'forms', 'food', 'pages', 'examples', 'start'].map(f => `js/${f}.js`)];
-self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
+const C = 'planner-2', FILES = ['./', 'index.html', 'add.html', 'css/app.css', 'manifest.webmanifest', 'vendor/zxing.min.js', 'icons/icon-192.png', ...['icons', 'core', 'scenes', 'forms', 'food', 'calendar', 'pages', 'examples', 'start'].map(f => `js/${f}.js`)];
+self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);

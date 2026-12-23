@@ -50,6 +50,7 @@ function form(kind, id, preset = {}) {
   openDlg(`<form data-f="save" class="sheet"><header><h2 id="dlgt">${kind === 'settings' ? 'Preferences' : (id ? 'Edit ' : 'New ') + name}</h2>${icb('x', 'Close', 'close')}</header>
     <div class="flds">${fs.map(f => field(f, o[f[0]])).join('')}</div>
     ${kind === 'settings' ? '<p class="hint">The food numbers start at the EU label reference for an average adult, plus 2 litres of water. Change them to what suits you or what your doctor or dietitian advised.</p>' : ''}
+    ${kind === 'task' || kind === 'trip' ? btn(ic('plan') + 'Save and add to Apple Calendar', 'calform', {}, 'ghost') : ''}
     <footer>${id && kind !== 'settings' ? btn('Delete', 'remove', { id }, 'ghost') : ''}<button class="b main">Save</button></footer></form>`);
 }
 async function saveForm(el) {
@@ -65,6 +66,6 @@ async function saveForm(el) {
   if (kind === 'habit' || kind === 'chore') { if ('n' in o) o.n = +o.n; if ('w' in o) o.w = +o.w; }
   if (kind === 'board' && !o.t && !photoSrc(o.cv) && !o.cv) return toast('Pick a picture or write a few words.');
   if (kind === 'settings') { for (const k of ['kcal', 'p', 'c', 'f', 'water']) o[k] = o[k] > 0 ? o[k] : DEFAULTS[k]; o.cur = o.cur || '€'; up('settings', 'settings', o); }
-  else if (id) patch(id, o); else put({ k: kind, ...o });
-  F = null; closeDlg();
+  let sid = id; if (kind !== 'settings') { if (id) patch(id, o); else sid = put({ k: kind, ...o }).id; }
+  F = null; closeDlg(); return sid;
 }

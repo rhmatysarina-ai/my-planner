@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Add to Calendar</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="css/app.css"></head>
+<body><main class="welcome" style="padding-top:10px"><h1>Add to Calendar</h1><div id="list"></div><div class="acts" id="go"></div><p class="soft">Your iPhone shows the event next. Tap Add there, then go back to your planner.</p></main>
+<script src="js/icons.js"></script><script src="js/core.js"></script><script src="js/calendar.js"></script>
+<script>
+// The event travels in the part of the address after #, which is never sent to a server.
+{ let l = []; try { l = unpack(location.hash.slice(1)); } catch {}
+  $('#list').innerHTML = l.length ? l.map(v => `<div class="tx"><span>${esc(v.t)}<small>${esc(whenText(v))}</small></span></div>`).join('') : '<p>There is no event in this link. Go back to your planner and tap Add to Apple Calendar again.</p>';
+  if (l.length) { const a = document.createElement('a'); a.className = 'b main'; a.textContent = l.length > 1 ? `Add ${l.length} events` : 'Add to Apple Calendar'; a.href = dataLink(l); $('#go').append(a); } }
+</script></body></html>

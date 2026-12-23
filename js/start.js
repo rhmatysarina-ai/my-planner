@@ -1,6 +1,6 @@
 // Actions, forms, events and start-up.
 const ACTS = {
-  ...FOODACTS,
+  ...FOODACTS, ...CALACTS,
   close: closeDlg,
   menu: () => document.body.classList.toggle('menu'),
   goto: o => { closeIf(); location.hash = HASH[o.p] || o.p; },
@@ -90,6 +90,7 @@ document.addEventListener('input', e => {
   const el = e.target, o = el.dataset;
   if (o.n && o.k && el.closest('#its')) itemInput(el);
   else if (el.id === 'ffind') { N.q = el.value; $('#found').innerHTML = foundList(); }
+  else if (el.id === 'caltext') { C.text = el.value; showCal(); }
   else if (el.id === 'nq') { S.ui.nq = el.value; el._v0 = el.value; render(); }
   else if (o.note) { const v = el.value; later(o.note + o.k, () => get(o.note) && patch(o.note, { [o.k]: v, ed: Date.now() })); }
   else if (o.reset) { const v = el.value, w = monday(today()); later('r' + o.reset, () => up('reset-' + w, 'reset', { w, [o.reset]: v })); }

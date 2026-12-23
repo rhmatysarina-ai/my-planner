@@ -6,3 +6,5 @@ This folder is a complete web app (no build step). Put it on any HTTPS static ho
 - Barcodes are looked up on Open Food Facts.
 - Reading meal photos, labels and descriptions needs Claude, so those work only in the Claude version until a small server with a Claude API key is added. Never put an API key in these files.
 - For the App Store or Google Play, wrap this same folder with Capacitor.
+
+Apple Calendar: tasks and trips make a calendar file on the phone. Events come in as text copied by an iPhone Shortcut (steps are in Plan > Apple Calendar).
