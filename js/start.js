@@ -8,6 +8,7 @@ const ACTS = {
   new: ({ kind, a, ...o }) => form(kind, null, o),
   edit: o => { const x = get(o.id); if (x) form(x.k, o.id); },
   prefs: () => form('settings', 'settings'),
+  watering: () => form('watering', 'settings'),
   remove: o => { closeIf(); if (S.ui.note === o.id) S.ui.note = ''; del(o.id); },
   flip: o => { const [p, k] = o.p.split('.'), x = get(o.id); patch(o.id, k ? { [p]: { [k]: !x[p]?.[k] } } : { [p]: !x[p] }); },
   habit: o => patch(o.id, { done: { [o.d]: !habitOn(get(o.id), o.d) } }),
@@ -82,8 +83,8 @@ document.addEventListener('submit', e => {
   SUBMIT[k]({ ...el.dataset }, k === 'save' ? null : t, el);
 });
 SUBMIT.save = async (o, t, el) => {
-  const id = await saveForm(el), x = id && get(id);
-  if (x && ['task', 'trip', 'routine'].includes(x.k) && !x.cal && hasAlarm(x) && (x.k === 'routine' ? x.s : x.d || x.from)) toast('Saved. The reminder rings once it is in Apple Calendar.', 'Add it', () => sendCal([calEvent(get(id))]));
+  const kind = F.kind, id = await saveForm(el), x = id && get(id);
+  if (x && !x.cal && calReady(x) && (kind === 'habit' || kind === 'watering' || (['task', 'trip', 'routine'].includes(kind) && hasAlarm(x)))) toast('Saved. Reminders ring once they are in Apple Calendar.', 'Add it', () => sendCal(eventsOf(id)));
 };
 document.addEventListener('change', e => { const k = e.target.dataset?.c; if (k && !(e.target.type === 'file' && !e.target.files.length)) CHANGE[k]?.(e.target); });
 const timers = {};
