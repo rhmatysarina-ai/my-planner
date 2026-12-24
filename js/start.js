@@ -1,11 +1,11 @@
 // Actions, forms, events and start-up.
 const ACTS = {
-  ...FOODACTS, ...CALACTS,
+  ...FOODACTS, ...CALACTS, ...LISTACTS,
   close: closeDlg,
   menu: () => document.body.classList.toggle('menu'),
   goto: o => { closeIf(); location.hash = HASH[o.p] || o.p; },
   quickadd: () => openDlg(`<div class="sheet"><header><h2 id="dlgt">Add something</h2>${icb('x', 'Close', 'close')}</header>${foodButtons(today())}<div class="ways">${[['task', 'plan', 'Task'], ['txn', 'money', 'Spending'], ['shop', 'cart', 'Groceries'], ['habit', 'habits', 'Habit']].map(([k, i, l]) => `<button type="button" data-a="new" data-kind="${k}" data-d="${today()}" data-dir="out" data-l="Groceries">${ic(i)}<b>${l}</b></button>`).join('')}</div></div>`),
-  new: ({ kind, a, ...o }) => form(kind, null, o),
+  new: ({ kind, a, area, ...o }) => form(kind, null, area ? { ...o, a: area } : o),
   edit: o => { const x = get(o.id); if (x) form(x.k, o.id); },
   prefs: () => form('settings', 'settings'),
   watering: () => form('watering', 'settings'),
@@ -58,6 +58,7 @@ const SUBMIT = {
 };
 const CHANGE = {
   codeshot: el => codeFromPhoto(el.files[0]), foodshot: el => mealFromPhoto(el.files[0]), labelshot: el => productFromLabel(el.files[0]),
+  pickhex: el => { $('#f-c').value = el.value; el.closest('.sws').outerHTML = swatches(el.value); },
   meal: el => N.m = el.value,
   life: el => up('wheel', 'wheel', { a: { [el.dataset.l]: +el.value } }),
   coverfile: async el => {
@@ -73,15 +74,16 @@ const CHANGE = {
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (el) { ACTS[el.dataset.a]?.({ ...el.dataset }, el); return; }
   if (e.target.closest('#nav a')) document.body.classList.remove('menu');
-  if (e.target === $('#dlg') && !F && N?.step !== 'review') closeDlg();
+  if (e.target === $('#dlg') && !F && !E && N?.step !== 'review') closeDlg();
 });
 document.addEventListener('submit', e => {
   const el = e.target.closest('[data-f]'); if (!el) return; e.preventDefault();
   const k = el.dataset.f, i = el.elements.t, t = (i?.value || '').trim();
-  if (k !== 'save' && k !== 'setup' && !t) return;
+  if (!['save', 'setup', 'list'].includes(k) && !t) return;
   if (el.classList.contains('quick') || el.id === 'catch') i.value = i._v0 = '';
   SUBMIT[k]({ ...el.dataset }, k === 'save' ? null : t, el);
 });
+SUBMIT.list = saveList;
 SUBMIT.save = async (o, t, el) => {
   const kind = F.kind, id = await saveForm(el), x = id && get(id);
   if (x && !x.cal && calReady(x) && (kind === 'habit' || kind === 'watering' || (['task', 'trip', 'routine'].includes(kind) && hasAlarm(x)))) toast('Saved. Reminders ring once they are in Apple Calendar.', 'Add it', () => sendCal(eventsOf(id)));
@@ -93,6 +95,7 @@ const flush = () => { for (const k in timers) { clearTimeout(timers[k].t); timer
 document.addEventListener('input', e => {
   const el = e.target, o = el.dataset;
   if (o.n && o.k && el.closest('#its')) itemInput(el);
+  else if (o.e && E) E.rows[+o.i][o.e] = el.value;
   else if (el.id === 'ffind') { N.q = el.value; $('#found').innerHTML = foundList(); }
   else if (el.id === 'caltext') { C.text = el.value; showCal(); }
   else if (el.id === 'nq') { S.ui.nq = el.value; el._v0 = el.value; render(); }
@@ -101,7 +104,7 @@ document.addEventListener('input', e => {
   else if (o.c === 'life') el.nextElementSibling.textContent = el.value;
 });
 addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) { flush(); stopCam(); } });
-$('#dlg').addEventListener('close', () => { stopCam(); N?.ctl?.abort(); N = null; F = null; $('#dlg').innerHTML = ''; });
+$('#dlg').addEventListener('close', () => { stopCam(); N?.ctl?.abort(); N = null; F = null; E = null; $('#dlg').innerHTML = ''; });
 document.addEventListener('dragstart', e => { const el = e.target.closest?.('[draggable][data-id]'); if (el) { e.dataTransfer.setData('text/plain', el.dataset.id); e.dataTransfer.effectAllowed = 'move'; } });
 document.addEventListener('dragover', e => { const z = e.target.closest?.('[data-drop]'); $$('.over').forEach(x => x !== z && x.classList.remove('over')); if (z) { e.preventDefault(); z.classList.add('over'); } });
 document.addEventListener('drop', e => { const z = e.target.closest?.('[data-drop]'); $$('.over').forEach(x => x.classList.remove('over')); if (z) { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (get(id)?.k === 'task') patch(id, { d: z.dataset.drop }); } });
@@ -113,11 +116,12 @@ let shown = today(); setInterval(() => { if (today() !== shown) { shown = today(
 
 // A new version reloads the page: put unsaved typing back.
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ ui: S.ui, demo: S.demo, drafts: [...fields($('#view')), ...fields($('#catch'))].filter(e => e.value !== (e._v0 ?? '')).map(e => [e.id, e.value]), form: F && { ...F, v: fields($('#dlg')).map(e => [e.id, e.value]).concat([['f-cv', $('#f-cv')?.value || '']]) }, food: N && N.step === 'review' ? { m: N.m, d: N.d, step: 'review', items: N.items, note: N.note, src: N.src, edit: N.edit, at0: N.at0, ph0: N.ph0 } : null }));
+hot?.snapshot?.(() => ({ ui: S.ui, list: E, demo: S.demo, drafts: [...fields($('#view')), ...fields($('#catch'))].filter(e => e.value !== (e._v0 ?? '')).map(e => [e.id, e.value]), form: F && { ...F, v: fields($('#dlg')).map(e => [e.id, e.value]).concat([['f-cv', $('#f-cv')?.value || '']]) }, food: N && N.step === 'review' ? { m: N.m, d: N.d, step: 'review', items: N.items, note: N.note, src: N.src, edit: N.edit, at0: N.at0, ph0: N.ph0 } : null }));
 function bringBack(h) {
   if (!h?.ui) return; S.ui = h.ui; if (h.demo) ACTS.demo(), S.ui = h.ui; render();
   const go = () => { if (!S.demo && !get('settings') && !S.sure) return setTimeout(go, 200); setTimeout(() => {
     if (h.form && FORMS[h.form.kind]) { form(h.form.kind, h.form.id); h.form.v.forEach(([i, v]) => { const e = document.getElementById(i); if (e) e.value = v; }); }
+    else if (h.list?.rows) { E = h.list; drawList(); }
     else if (h.food?.items) { openFood('find', { m: h.food.m, d: h.food.d }); toReview(h.food.items, h.food); }
     h.drafts?.forEach(([i, v]) => { const e = document.getElementById(i); if (e) { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); } });
   }, 50); }; go();

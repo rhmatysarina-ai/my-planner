@@ -1,15 +1,14 @@
 // One dialog edits every kind of item, described by a list of fields: [name, label, type, options].
 const AREAS = ['Personal', 'Work', 'Home', 'Health', 'Money', 'Travel', 'Learning'];
-const COLOURS = [['blue', 'Blue'], ['rose', 'Rose'], ['sand', 'Sand'], ['lilac', 'Lilac']];
 const REMIND = [['', 'No reminder'], ['0', 'When it starts'], ['5', '5 minutes before'], ['10', '10 minutes before'], ['30', '30 minutes before'], ['60', '1 hour before'], ['120', '2 hours before'], ['1440', 'The day before']];
 const FORMS = {
-  task: ['task', [['t', 'What needs doing', 'text', 1], ['d', 'Day', 'date'], ['s', 'Starts', 'time'], ['e', 'Ends', 'time'], ['al', 'Remind me', 'select', REMIND], ['c', 'Colour', 'select', COLOURS], ['top', 'Top priority this week', 'check'], ['x', 'Notes', 'area']]],
+  task: ['task', [['t', 'What needs doing', 'text', 1], ['d', 'Day', 'date'], ['s', 'Starts', 'time'], ['e', 'Ends', 'time'], ['al', 'Remind me', 'select', REMIND], ['c', 'Colour', 'colour'], ['top', 'Top priority this week', 'check'], ['x', 'Notes', 'area']]],
   habit: ['habit', [['t', 'Habit', 'text', 1], ['n', 'Days a week', 'select', [[7, 'Every day'], [6, '6 days'], [5, '5 days'], [4, '4 days'], [3, '3 days'], [2, '2 days'], [1, 'Once']]], ['x', 'Why it matters', 'text'], ['s', 'Remind me at', 'time'], ['days', 'Remind me on', 'days'], ['cv', 'Picture', 'cover']]],
-  routine: ['routine', [['t', 'Name', 'text', 1], ['w', 'Clears itself', 'select', [['morning', 'Every morning'], ['evening', 'Every evening'], ['week', 'Every week'], ['month', 'Every month']]], ['s', 'Time', 'time'], ['wd', 'Day, if weekly', 'select', [6, 0, 1, 2, 3, 4, 5].map(i => [i, WD[i]])], ['al', 'Remind me', 'select', REMIND.slice(0, -1)], ['steps', 'Steps, one per line', 'lines']]],
-  project: ['project', [['t', 'Project', 'text', 1], ['a', 'Area', 'select', AREAS], ['x', 'What it is', 'area'], ['by', 'Finish by', 'date'], ['steps', 'Steps, one per line', 'steps'], ['cv', 'Picture', 'cover']]],
-  goal: ['goal', [['t', 'Goal', 'text', 1], ['a', 'Area', 'select', AREAS], ['by', 'By month', 'month'], ['x', 'Why you want it', 'area'], ['tgt', 'Number to reach, if it has one', 'number'], ['now', 'Where you are now', 'number'], ['steps', 'Steps, one per line', 'steps'], ['cv', 'Picture', 'cover']]],
+  routine: ['routine', [['t', 'Name', 'text', 1], ['w', 'Clears itself', 'select', [['morning', 'Every morning'], ['evening', 'Every evening'], ['week', 'Every week'], ['month', 'Every month']]], ['c', 'Colour', 'colour'], ['s', 'Time', 'time'], ['wd', 'Day, if weekly', 'select', [6, 0, 1, 2, 3, 4, 5].map(i => [i, WD[i]])], ['al', 'Remind me', 'select', REMIND.slice(0, -1)], ['steps', 'Steps, one per line', 'lines']]],
+  project: ['project', [['t', 'Project', 'text', 1], ['a', 'Category', 'area1'], ['x', 'What it is', 'area'], ['by', 'Finish by', 'date'], ['steps', 'Steps, one per line', 'steps'], ['cv', 'Picture', 'cover']]],
+  goal: ['goal', [['t', 'Goal', 'text', 1], ['a', 'Category', 'area1'], ['by', 'By month', 'month'], ['x', 'Why you want it', 'area'], ['tgt', 'Number to reach, if it has one', 'number'], ['now', 'Where you are now', 'number'], ['steps', 'Steps, one per line', 'steps'], ['cv', 'Picture', 'cover']]],
   bucket: ['dream', [['t', 'Dream', 'text', 1], ['a', 'Kind', 'select', ['Travel', 'Adventure', 'Learn', 'Experience']], ['x', 'Notes', 'area'], ['cv', 'Picture', 'cover']]],
-  month: ['plan for the month', [['t', 'What', 'text', 1], ['m', 'Month', 'month', 1], ['c', 'Colour', 'select', COLOURS]]],
+  month: ['plan for the month', [['t', 'What', 'text', 1], ['m', 'Month', 'month', 1], ['c', 'Colour', 'colour']]],
   board: ['vision board card', [['cv', 'Picture', 'cover'], ['t', 'Or words', 'text']]],
   txn: ['entry', [['t', 'What for', 'text', 1], ['amt', 'Amount', 'number', 1], ['dir', 'Type', 'select', [['out', 'Money out'], ['in', 'Money in']]], ['cat', 'Budget', 'cat'], ['trip', 'Trip', 'trip'], ['d', 'Date', 'date', 1]]],
   budget: ['budget', [['t', 'Category', 'text', 1], ['lim', 'Monthly limit', 'number', 1]]],
@@ -27,7 +26,7 @@ let F = null; // open form {kind, id, vals}
 const opts = (list, v) => list.map(o => { const [a, b] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(a)}" ${String(a) === String(v ?? '') ? 'selected' : ''}>${esc(b)}</option>`; }).join('');
 function field([n, label, type, o], v) {
   const id = 'f-' + n, req = o === 1 ? 'required' : '';
-  const wrap = h => `<div class="fld ${/area|lines|steps|cover|check/.test(type) || n === 't' ? 'wide' : ''}"><label for="${id}">${esc(label)}</label>${h}</div>`;
+  const wrap = h => `<div class="fld ${/^area$|lines|steps|cover|check/.test(type) || n === 't' ? 'wide' : ''}"><label for="${id}">${esc(label)}</label>${h}</div>`;
   const inp = (t, x = '') => wrap(`<input id="${id}" name="${n}" type="${t}" value="${esc(v)}" ${req} ${x} autocomplete="off">`);
   switch (type) {
     case 'number': return inp('text', 'inputmode="decimal"');
@@ -35,6 +34,8 @@ function field([n, label, type, o], v) {
     case 'lines': return wrap(`<textarea id="${id}" name="${n}" rows="6">${esc((v || []).join('\n'))}</textarea>`);
     case 'steps': return wrap(`<textarea id="${id}" name="${n}" rows="4">${esc((v || []).map(s => s.t).join('\n'))}</textarea>`);
     case 'select': return wrap(`<select id="${id}" name="${n}">${opts(o, v)}</select>`);
+    case 'area1': return wrap(`<select id="${id}" name="${n}">${opts([['', 'No category'], ...new Set([...areas(), v].filter(Boolean))], v)}</select>`);
+    case 'colour': return `<fieldset class="fld wide"><legend>${esc(label)}</legend><input type="hidden" id="${id}" name="${n}" value="${esc(v || palette()[0].id)}">${swatches(v || palette()[0].id)}</fieldset>`;
     case 'cat': return wrap(`<select id="${id}" name="${n}">${opts([['', 'None'], ...all('budget').map(b => [b.id, b.t])], v)}</select>`);
     case 'trip': return wrap(`<select id="${id}" name="${n}">${opts([['', 'None'], ...all('trip').map(b => [b.id, b.t])], v)}</select>`);
     case 'check': return `<label class="fld wide tick"><input type="checkbox" id="${id}" name="${n}" ${v ? 'checked' : ''}> ${esc(label)}</label>`;

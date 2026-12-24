@@ -103,7 +103,7 @@ const CALACTS = {
   cal: () => openCal(),
   calpaste: async () => { try { C.text = await navigator.clipboard.readText(); if (!$('#caltext')) return; $('#caltext').value = C.text; C.text.trim() ? showCal() : toast('Nothing was copied yet. Run the Shortcut first.'); } catch { $('#caltext')?.focus(); toast('Press and hold in the box, then tap Paste.'); } },
   caladd: () => {
-    const { add, gone } = C.r, rm = $('#calgone')?.checked ? gone : [], made = add.map((v, i) => put({ k: 'task', ...v, c: 'lilac', done: false, cal: calKey(v), at: Date.now() + i })); rm.forEach(t => del(t.id, 1)); closeDlg();
+    const { add, gone } = C.r, rm = $('#calgone')?.checked ? gone : [], made = add.map((v, i) => put({ k: 'task', ...v, c: palette().find(p => p.id === 'lilac')?.id || palette()[0].id, done: false, cal: calKey(v), at: Date.now() + i })); rm.forEach(t => del(t.id, 1)); closeDlg();
     toast([made.length && `Added ${plural(made.length, 'event')}`, rm.length && `removed ${rm.length}`].filter(Boolean).join(', ') + '.' || 'Nothing changed.', 'Undo', () => { made.forEach(t => del(t.id, 1)); rm.forEach(put); });
   },
   calweek: () => { const wk = week(S.ui.day || today()); sendCal(all('task').filter(t => wk.includes(t.d) && !t.cal && !t.done).map(calEvent)); },
