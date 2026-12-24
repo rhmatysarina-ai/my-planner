@@ -1,10 +1,11 @@
 // One dialog edits every kind of item, described by a list of fields: [name, label, type, options].
 const AREAS = ['Personal', 'Work', 'Home', 'Health', 'Money', 'Travel', 'Learning'];
 const COLOURS = [['blue', 'Blue'], ['rose', 'Rose'], ['sand', 'Sand'], ['lilac', 'Lilac']];
+const REMIND = [['', 'No reminder'], ['0', 'When it starts'], ['5', '5 minutes before'], ['10', '10 minutes before'], ['30', '30 minutes before'], ['60', '1 hour before'], ['120', '2 hours before'], ['1440', 'The day before']];
 const FORMS = {
-  task: ['task', [['t', 'What needs doing', 'text', 1], ['d', 'Day', 'date'], ['s', 'Starts', 'time'], ['e', 'Ends', 'time'], ['c', 'Colour', 'select', COLOURS], ['top', 'Top priority this week', 'check'], ['x', 'Notes', 'area']]],
+  task: ['task', [['t', 'What needs doing', 'text', 1], ['d', 'Day', 'date'], ['s', 'Starts', 'time'], ['e', 'Ends', 'time'], ['al', 'Remind me', 'select', REMIND], ['c', 'Colour', 'select', COLOURS], ['top', 'Top priority this week', 'check'], ['x', 'Notes', 'area']]],
   habit: ['habit', [['t', 'Habit', 'text', 1], ['n', 'Days a week', 'select', [[7, 'Every day'], [6, '6 days'], [5, '5 days'], [4, '4 days'], [3, '3 days'], [2, '2 days'], [1, 'Once']]], ['x', 'Why it matters', 'text'], ['cv', 'Picture', 'cover']]],
-  routine: ['routine', [['t', 'Name', 'text', 1], ['w', 'Clears itself', 'select', [['morning', 'Every morning'], ['evening', 'Every evening'], ['week', 'Every week'], ['month', 'Every month']]], ['s', 'Time', 'time'], ['steps', 'Steps, one per line', 'lines']]],
+  routine: ['routine', [['t', 'Name', 'text', 1], ['w', 'Clears itself', 'select', [['morning', 'Every morning'], ['evening', 'Every evening'], ['week', 'Every week'], ['month', 'Every month']]], ['s', 'Time', 'time'], ['wd', 'Day, if weekly', 'select', [6, 0, 1, 2, 3, 4, 5].map(i => [i, WD[i]])], ['al', 'Remind me', 'select', REMIND.slice(0, -1)], ['steps', 'Steps, one per line', 'lines']]],
   project: ['project', [['t', 'Project', 'text', 1], ['a', 'Area', 'select', AREAS], ['x', 'What it is', 'area'], ['by', 'Finish by', 'date'], ['steps', 'Steps, one per line', 'steps'], ['cv', 'Picture', 'cover']]],
   goal: ['goal', [['t', 'Goal', 'text', 1], ['a', 'Area', 'select', AREAS], ['by', 'By month', 'month'], ['x', 'Why you want it', 'area'], ['tgt', 'Number to reach, if it has one', 'number'], ['now', 'Where you are now', 'number'], ['steps', 'Steps, one per line', 'steps'], ['cv', 'Picture', 'cover']]],
   bucket: ['dream', [['t', 'Dream', 'text', 1], ['a', 'Kind', 'select', ['Travel', 'Adventure', 'Learn', 'Experience']], ['x', 'Notes', 'area'], ['cv', 'Picture', 'cover']]],
@@ -14,7 +15,7 @@ const FORMS = {
   budget: ['budget', [['t', 'Category', 'text', 1], ['lim', 'Monthly limit', 'number', 1]]],
   bill: ['bill', [['t', 'Bill', 'text', 1], ['amt', 'Amount', 'number', 1], ['day', 'Day of the month', 'number']]],
   pot: ['saving goal', [['t', 'Saving for', 'text', 1], ['now', 'Saved so far', 'number'], ['tgt', 'Target', 'number', 1]]],
-  trip: ['trip', [['t', 'Place', 'text', 1], ['x', 'Country', 'text'], ['from', 'Leave', 'date'], ['to', 'Return', 'date'], ['out', 'Outbound, time and number', 'text'], ['home', 'Way home, time and number', 'text'], ['stay', 'Where you stay', 'text'], ['bud', 'Budget', 'number'], ['steps', 'To do, one per line', 'steps'], ['pack', 'Packing, one per line', 'steps'], ['cv', 'Picture', 'cover']]],
+  trip: ['trip', [['t', 'Place', 'text', 1], ['x', 'Country', 'text'], ['from', 'Leave', 'date'], ['to', 'Return', 'date'], ['out', 'Outbound, time and number', 'text'], ['home', 'Way home, time and number', 'text'], ['stay', 'Where you stay', 'text'], ['bud', 'Budget', 'number'], ['al', 'Remind me', 'select', [['', 'No reminder'], ['1440', 'The day before'], ['10080', 'A week before']]], ['steps', 'To do, one per line', 'steps'], ['pack', 'Packing, one per line', 'steps'], ['cv', 'Picture', 'cover']]],
   chore: ['chore', [['t', 'Chore', 'text', 1], ['r', 'Room', 'text'], ['w', 'Day', 'select', WD.map((x, i) => [i, x])]]],
   job: ['job', [['t', 'Job', 'text', 1], ['x', 'Notes', 'area']]],
   shop: ['shopping item', [['t', 'Item', 'text', 1], ['l', 'List', 'select', ['Groceries', 'Home', 'Wishes']]]],
@@ -48,9 +49,9 @@ function form(kind, id, preset = {}) {
   const [name, fs] = FORMS[kind], o = { ...(kind === 'settings' ? cfg() : get(id)), ...preset };
   F = { kind, id };
   openDlg(`<form data-f="save" class="sheet"><header><h2 id="dlgt">${kind === 'settings' ? 'Preferences' : (id ? 'Edit ' : 'New ') + name}</h2>${icb('x', 'Close', 'close')}</header>
-    <div class="flds">${fs.map(f => field(f, o[f[0]])).join('')}</div>
+    <div class="flds">${fs.filter(f => !(f[0] === 'al' && o.cal)).map(f => field(f, o[f[0]])).join('')}</div>
     ${kind === 'settings' ? '<p class="hint">The food numbers start at the EU label reference for an average adult, plus 2 litres of water. Change them to what suits you or what your doctor or dietitian advised.</p>' : ''}
-    ${kind === 'task' || kind === 'trip' ? btn(ic('plan') + 'Save and add to Apple Calendar', 'calform', {}, 'ghost') : ''}
+    ${['task', 'trip', 'routine'].includes(kind) && !o.cal ? '<p class="hint">Reminders ring through Apple Calendar, so add it there after choosing one.</p>' + btn(ic('plan') + 'Save and add to Apple Calendar', 'calform', {}, 'ghost') : ''}
     <footer>${id && kind !== 'settings' ? btn('Delete', 'remove', { id }, 'ghost') : ''}<button class="b main">Save</button></footer></form>`);
 }
 async function saveForm(el) {

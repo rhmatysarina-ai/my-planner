@@ -1,5 +1,10 @@
 // Apple Calendar. Out: a calendar file made here. In: text copied by an iPhone Shortcut, one "start | end | title" per line.
-const calEvent = o => o.k === 'trip' ? { id: o.id, t: o.t, d: o.from, to: o.to || o.from, l: o.x || '', x: [['Out', o.out], ['Home', o.home], ['Stay', o.stay]].filter(x => x[1]).map(x => x.join(': ')).join('\n') } : { id: o.id, t: o.t, d: o.d, s: o.s || '', e: o.e || '', x: o.x || '' };
+const nextDay = r => { let d = today(); if (r.s <= hm(new Date().getHours() * 60 + new Date().getMinutes())) d = plus(d, 1); while (r.w === 'week' ? wd(d) !== +(r.wd ?? 6) : r.w === 'month' && !d.endsWith('-01')) d = plus(d, 1); return d; };
+const RULES = { day: ['FREQ=DAILY', 'every day'], week: ['FREQ=WEEKLY', 'every week'], month: ['FREQ=MONTHLY', 'every month'] };
+const calEvent = o => o.k === 'routine' ? { id: o.id, t: o.t, d: nextDay(o), s: o.s, e: hm((mins(o.s) + 15) % 1440), x: (o.steps || []).join('\n'), al: o.al, rr: o.w === 'week' || o.w === 'month' ? o.w : 'day' } : o.k === 'trip' ? { id: o.id, t: o.t, al: o.al, d: o.from, to: o.to || o.from, l: o.x || '', x: [['Out', o.out], ['Home', o.home], ['Stay', o.stay]].filter(x => x[1]).map(x => x.join(': ')).join('\n') } : { id: o.id, t: o.t, al: o.al, d: o.d, s: o.s || '', e: o.e || '', x: o.x || '' };
+const hasAlarm = v => /^\d{1,5}$/.test(v.al ?? '');
+// Without a start time, reminders come at 09:00.
+const alarmText = v => !hasAlarm(v) ? '' : v.s ? (+v.al ? `reminder ${+v.al >= 1440 ? 'the day' : +v.al >= 60 ? plural(v.al / 60, 'hour') : v.al + ' minutes'} before` : 'reminder when it starts') : `reminder at 09:00 ${+v.al >= 10080 ? 'a week before' : +v.al >= 1440 ? 'the day before' : 'that day'}`;
 function icsText(list) {
   const q = s => String(s || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1'), dt = (d, t) => d.replace(/-/g, '') + 'T' + t.replace(':', '') + '00', now = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
   const enc = new TextEncoder(), fold = l => { let out = '', n = 0; for (const c of l) { const b = enc.encode(c).length; if (n + b > 73) { out += '\r\n '; n = 1; } out += c; n += b; } return out; };
@@ -8,14 +13,17 @@ function icsText(list) {
     L.push('BEGIN:VEVENT', `UID:${String(v.id).replace(/[^\w-]/g, '')}@my-planner`, 'DTSTAMP:' + now);
     if (v.s) { let e = v.e, d = v.d; if (!e) { const m = mins(v.s) + 60; e = hm(m % 1440); if (m >= 1440) d = plus(d, 1); } else if (e <= v.s) d = plus(d, 1); L.push('DTSTART:' + dt(v.d, v.s), 'DTEND:' + dt(d, e)); }
     else L.push('DTSTART;VALUE=DATE:' + v.d.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + plus(v.to || v.d, 1).replace(/-/g, ''));
-    L.push('SUMMARY:' + q(v.t)); if (v.l) L.push('LOCATION:' + q(v.l)); if (v.x) L.push('DESCRIPTION:' + q(v.x)); L.push('END:VEVENT');
+    L.push('SUMMARY:' + q(v.t)); if (v.l) L.push('LOCATION:' + q(v.l)); if (v.x) L.push('DESCRIPTION:' + q(v.x));
+    if (Object.hasOwn(RULES, v.rr)) L.push('RRULE:' + RULES[v.rr][0]);
+    if (hasAlarm(v)) { const m = v.s ? -v.al : 540 - (v.al >= 1440 ? +v.al : 0); L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + q(v.t), `TRIGGER:${m < 0 ? '-' : ''}PT${Math.abs(m)}M`, 'END:VALARM'); }
+    L.push('END:VEVENT');
   }
   return [...L, 'END:VCALENDAR', ''].map(fold).join('\r\n');
 }
 const dataLink = list => 'data:text/calendar;charset=utf-8,' + encodeURIComponent(icsText(list));
 const pack = list => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(list)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unpack = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))).filter(v => v && typeof v.t === 'string' && [v.d, v.to || v.d].every(d => /^\d{4}-\d\d-\d\d$/.test(d)) && [v.s, v.e].every(t => !t || /^\d\d:\d\d$/.test(t)));
-const whenText = v => fmt(v.d, { weekday: 'short', day: 'numeric', month: 'short' }) + (v.to && v.to !== v.d ? ' to ' + fmt(v.to) : '') + (v.s ? `, ${v.s}${v.e ? '–' + v.e : ''}` : '');
+const whenText = v => fmt(v.d, { weekday: 'short', day: 'numeric', month: 'short' }) + (v.to && v.to !== v.d ? ' to ' + fmt(v.to) : '') + (v.s ? `, ${v.s}${v.e ? '–' + v.e : ''}` : '') + (Object.hasOwn(RULES, v.rr) ? ', ' + RULES[v.rr][1] : '') + (hasAlarm(v) ? ', ' + alarmText(v) : '');
 
 // ---------- Reading what the Shortcut copied ----------
 const MON = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
@@ -42,8 +50,9 @@ function readCal(text) {
   return { list: [...out.values()].sort(by(v => v.d + v.s)), bad };
 }
 function compareCal(text) {
+  const own = new Set([...all('trip').filter(t => t.from).map(t => calKey({ t: t.t, d: t.from })), ...all('routine').filter(r => r.s).map(r => r.s + '|' + r.t.toLowerCase())]);
   const { list, bad } = readCal(text), T = all('task'), have = new Set(T.flatMap(t => [t.d && calKey(t), t.cal]).filter(Boolean)), keys = new Set(list.map(calKey)), end = list.at(-1)?.d || '';
-  return { list, bad, add: list.filter(v => !have.has(calKey(v))), gone: T.filter(t => t.cal && !keys.has(t.cal) && !t.done && t.cal.slice(0, 10) >= today() && t.cal.slice(0, 10) <= end) };
+  return { list, bad, add: list.filter(v => !have.has(calKey(v)) && !own.has(calKey(v)) && !own.has(v.s + '|' + v.t.toLowerCase())), gone: T.filter(t => t.cal && !keys.has(t.cal) && !t.done && t.cal.slice(0, 10) >= today() && t.cal.slice(0, 10) <= end) };
 }
 
 // ---------- Screens ----------
@@ -92,7 +101,7 @@ const CALACTS = {
   calweek: () => { const wk = week(S.ui.day || today()); sendCal(all('task').filter(t => wk.includes(t.d) && !t.cal && !t.done).map(calEvent)); },
   calone: o => sendCal([calEvent(get(o.id))]),
   // From an open form: save it first, then offer the calendar file.
-  calform: async (o, el) => { const f = el.form, d = F.kind === 'trip' ? f.elements.from : f.elements.d; if (!f.reportValidity()) return; if (!d.value) { toast('Pick a day first.'); return d.focus(); } const id = await saveForm(f); if (id) setTimeout(() => sendCal([calEvent(get(id))]), 60); },
+  calform: async (o, el) => { const f = el.form, r = F.kind === 'routine', d = f.elements[r ? 's' : F.kind === 'trip' ? 'from' : 'd']; if (!f.reportValidity()) return; if (!d.value) { toast(r ? 'Pick a time first.' : 'Pick a day first.'); return d.focus(); } const id = await saveForm(f); if (id) setTimeout(() => sendCal([calEvent(get(id))]), 60); },
   calshare: () => navigator.share({ files: [C.file()] }).catch(e => { if (e?.name !== 'AbortError') toast('Sharing did not work here.'); }),
   calsave: async () => { try { await S.dl.save({ filename: 'planner.ics', data: new Blob([icsText(C.list)], { type: 'text/calendar' }) }); } catch { toast('The file was not saved.'); } },
 };

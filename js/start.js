@@ -81,7 +81,10 @@ document.addEventListener('submit', e => {
   if (el.classList.contains('quick') || el.id === 'catch') i.value = i._v0 = '';
   SUBMIT[k]({ ...el.dataset }, k === 'save' ? null : t, el);
 });
-SUBMIT.save = (o, t, el) => saveForm(el);
+SUBMIT.save = async (o, t, el) => {
+  const id = await saveForm(el), x = id && get(id);
+  if (x && ['task', 'trip', 'routine'].includes(x.k) && !x.cal && hasAlarm(x) && (x.k === 'routine' ? x.s : x.d || x.from)) toast('Saved. The reminder rings once it is in Apple Calendar.', 'Add it', () => sendCal([calEvent(get(id))]));
+};
 document.addEventListener('change', e => { const k = e.target.dataset?.c; if (k && !(e.target.type === 'file' && !e.target.files.length)) CHANGE[k]?.(e.target); });
 const timers = {};
 const later = (k, fn) => { clearTimeout(timers[k]?.t); timers[k] = { fn, t: setTimeout(() => { delete timers[k]; fn(); }, 700) }; };
