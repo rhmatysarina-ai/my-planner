@@ -1,0 +1,4 @@
+# Personal data never belongs in this public project
+*backup*.json
+*setup*.json
+planner-copy*.json

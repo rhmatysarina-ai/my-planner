@@ -91,6 +91,15 @@ async function openCloud() {
     applySnap(s.docs.map(x => ({ ...x.data(), id: x.id })));
   }, () => { S.mode = 'none'; back = null; render(); });
 }
+// Before Training first ran, everything stored was copied once to a separate database on the same device.
+function keepCopy(docs) {
+  const r = indexedDB.open('my-planner-copies', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('copies', { keyPath: 'id' });
+  r.onsuccess = () => {
+    const st = r.result.transaction('copies', 'readwrite').objectStore('copies'), q = st.get('before-training');
+    q.onsuccess = () => { if (q.result) S.copy = q.result; else { const c = { id: 'before-training', at: Date.now(), docs }; st.put(c); if (docs.length) S.copy = c; } if (S.copy?.docs.length === 0) S.copy = null; };
+  };
+}
 // As its own installed app: storage on this device.
 function openLocal() {
   return new Promise((ok, no) => {
@@ -101,7 +110,7 @@ function openLocal() {
       const db = r.result, tx = f => new Promise((y, n) => { const t = db.transaction('docs', 'readwrite'); f(t.objectStore('docs')); t.oncomplete = y; t.onerror = t.onabort = n; });
       back = { set: (id, o) => tx(s => s.put(o)), update: id => tx(s => get(id) && s.put(get(id))), del: id => tx(s => s.delete(id)) };
       const q = db.transaction('docs').objectStore('docs').getAll();
-      q.onsuccess = () => { S.docs = new Map(q.result.map(d => [d.id, d])); S.mode = 'local'; S.sure = true; render(); ok(); };
+      q.onsuccess = () => { keepCopy(q.result); S.docs = new Map(q.result.map(d => [d.id, d])); S.mode = 'local'; S.sure = true; render(); ok(); };
       q.onerror = no;
     };
   });

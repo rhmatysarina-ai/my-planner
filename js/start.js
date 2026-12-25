@@ -1,10 +1,10 @@
 // Actions, forms, events and start-up.
 const ACTS = {
-  ...FOODACTS, ...CALACTS, ...LISTACTS,
+  ...FOODACTS, ...CALACTS, ...LISTACTS, ...TRAINACTS, ...BODYACTS,
   close: closeDlg,
   menu: () => document.body.classList.toggle('menu'),
   goto: o => { closeIf(); location.hash = HASH[o.p] || o.p; },
-  quickadd: () => openDlg(`<div class="sheet"><header><h2 id="dlgt">Add something</h2>${icb('x', 'Close', 'close')}</header>${foodButtons(today())}<div class="ways">${[['task', 'plan', 'Task'], ['txn', 'money', 'Spending'], ['shop', 'cart', 'Groceries'], ['habit', 'habits', 'Habit']].map(([k, i, l]) => `<button type="button" data-a="new" data-kind="${k}" data-d="${today()}" data-dir="out" data-l="Groceries">${ic(i)}<b>${l}</b></button>`).join('')}</div></div>`),
+  quickadd: () => openDlg(`<div class="sheet"><header><h2 id="dlgt">Add something</h2>${icb('x', 'Close', 'close')}</header>${foodButtons(today())}<div class="ways">${[['task', 'plan', 'Task'], ['txn', 'money', 'Spending'], ['shop', 'cart', 'Groceries'], ['habit', 'habits', 'Habit']].map(([k, i, l]) => `<button type="button" data-a="new" data-kind="${k}" data-d="${today()}" data-dir="out" data-l="Groceries">${ic(i)}<b>${l}</b></button>`).join('')}<button type="button" data-a="goto" data-p="train">${ic('train')}<b>Workout</b></button><button type="button" data-a="cnew">${ic('checkin')}<b>Check-in</b></button></div></div>`),
   new: ({ kind, a, area, ...o }) => form(kind, null, area ? { ...o, a: area } : o),
   edit: o => { const x = get(o.id); if (x) form(x.k, o.id); },
   prefs: () => form('settings', 'settings'),
@@ -35,14 +35,17 @@ const ACTS = {
   demo: () => { S.demo = true; S.docs = new Map(examples().map(x => [x.id, x])); S.ui = {}; render(); scrollTo(0, 0); },
   leavedemo: () => { S.demo = false; S.docs = new Map(); S.ui = {}; if (lastSnap) applySnap(lastSnap); location.hash = ''; render(); scrollTo(0, 0); },
   install: async () => { try { await S.desk.install.request(); S.deskState = await S.desk.install.state(); render(); } catch { toast('It was not installed.'); } },
-  backup: async () => {
-    const name = `planner-backup-${today()}.json`, data = new Blob([JSON.stringify({ planner: 1, docs: [...S.docs.values()] }, null, 1)], { type: 'application/json' });
+  oldcopy: () => saveFile(`planner-copy-${iso(new Date(S.copy.at))}.json`, S.copy.docs),
+  backup: () => saveFile(`planner-backup-${today()}.json`, [...S.docs.values()]),
+};
+async function saveFile(name, docs) {
+  const data = new Blob([JSON.stringify({ planner: 1, docs }, null, 1)], { type: 'application/json' });
     if (S.dl) { try { await S.dl.save({ filename: name, data }); } catch { toast('The backup was not saved.'); } return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3);
-  },
-};
+}
 const closeIf = () => { if ($('#dlg').open) closeDlg(); };
 const SUBMIT = {
+  ...TRAINSUBMIT,
   save: saveForm,
   thought: (o, t) => { put({ k: 'thought', t }); toast('Kept. Sort it from Home or Notes.'); },
   task: (o, t) => put({ k: 'task', t, d: o.d, done: false, c: 'blue' }),
@@ -57,6 +60,7 @@ const SUBMIT = {
   setup: (o, t, el) => { if (!S.sure) return toast('Still connecting. Try again in a moment.'); const fd = new FormData(el); put({ id: 'settings', k: 'settings', ...DEFAULTS, name: String(fd.get('name')).trim(), cur: fd.get('cur') }); if (fd.get('starter')) STARTER().forEach((x, i) => put({ ...x, at: Date.now() + i })); scrollTo(0, 0); },
 };
 const CHANGE = {
+  ...TRAINCHANGE,
   codeshot: el => codeFromPhoto(el.files[0]), foodshot: el => mealFromPhoto(el.files[0]), labelshot: el => productFromLabel(el.files[0]),
   pickhex: el => { $('#f-c').value = el.value; el.closest('.sws').outerHTML = swatches(el.value); },
   meal: el => N.m = el.value,
@@ -67,19 +71,19 @@ const CHANGE = {
     catch (e) { toast(e?.code === 'unsupported_type' ? e.message : 'That photo could not be added. Try another one.'); } finally { box.classList.remove('busy'); }
   },
   restore: async el => {
-    try { const j = JSON.parse(await el.files[0].text()); if (j.planner !== 1 || !Array.isArray(j.docs)) throw 0; const l = j.docs.filter(d => d && typeof d.k === 'string' && /^[\w-]{1,60}$/.test(d.id)); if (S.demo) return toast('Leave the examples first.'); l.forEach(put); toast(`Restored ${plural(l.length, 'item')}.`); } catch { toast('That is not a planner backup.'); }
+    try { const j = JSON.parse(await el.files[0].text()); if (j.planner !== 1 || !Array.isArray(j.docs)) throw 0; const l = j.docs.filter(d => d && typeof d.k === 'string' && /^[\w-]{1,60}$/.test(d.id)); if (j.setup) { el.value = ''; return openSetup(l); } if (S.demo) return toast('Leave the examples first.'); l.forEach(put); toast(`Restored ${plural(l.length, 'item')}.`); } catch { toast('That is not a planner backup.'); }
     el.value = '';
   },
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (el) { ACTS[el.dataset.a]?.({ ...el.dataset }, el); return; }
   if (e.target.closest('#nav a')) document.body.classList.remove('menu');
-  if (e.target === $('#dlg') && !F && !E && N?.step !== 'review') closeDlg();
+  if (e.target === $('#dlg') && !F && !E && !TD && N?.step !== 'review') closeDlg();
 });
 document.addEventListener('submit', e => {
   const el = e.target.closest('[data-f]'); if (!el) return; e.preventDefault();
   const k = el.dataset.f, i = el.elements.t, t = (i?.value || '').trim();
-  if (!['save', 'setup', 'list'].includes(k) && !t) return;
+  if (!['save', 'setup', 'list', 'phases', 'tnew'].includes(k) && !t) return;
   if (el.classList.contains('quick') || el.id === 'catch') i.value = i._v0 = '';
   SUBMIT[k]({ ...el.dataset }, k === 'save' ? null : t, el);
 });
@@ -96,6 +100,8 @@ document.addEventListener('input', e => {
   const el = e.target, o = el.dataset;
   if (o.n && o.k && el.closest('#its')) itemInput(el);
   else if (o.e && E) E.rows[+o.i][o.e] = el.value;
+  else if (o.tk && TD) dayInput(el);
+  else if (el.id === 'tq' && TD) { TD.q = el.value; $('#tfound').innerHTML = exList(); if (!$('#tnewx').open) $('#f-t').value = el.value; }
   else if (el.id === 'ffind') { N.q = el.value; $('#found').innerHTML = foundList(); }
   else if (el.id === 'caltext') { C.text = el.value; showCal(); }
   else if (el.id === 'nq') { S.ui.nq = el.value; el._v0 = el.value; render(); }
@@ -104,7 +110,7 @@ document.addEventListener('input', e => {
   else if (o.c === 'life') el.nextElementSibling.textContent = el.value;
 });
 addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) { flush(); stopCam(); } });
-$('#dlg').addEventListener('close', () => { stopCam(); N?.ctl?.abort(); N = null; F = null; E = null; $('#dlg').innerHTML = ''; });
+$('#dlg').addEventListener('close', () => { stopCam(); N?.ctl?.abort(); N = null; F = null; E = null; TD = null; SF = null; $('#dlg').innerHTML = ''; });
 document.addEventListener('dragstart', e => { const el = e.target.closest?.('[draggable][data-id]'); if (el) { e.dataTransfer.setData('text/plain', el.dataset.id); e.dataTransfer.effectAllowed = 'move'; } });
 document.addEventListener('dragover', e => { const z = e.target.closest?.('[data-drop]'); $$('.over').forEach(x => x !== z && x.classList.remove('over')); if (z) { e.preventDefault(); z.classList.add('over'); } });
 document.addEventListener('drop', e => { const z = e.target.closest?.('[data-drop]'); $$('.over').forEach(x => x.classList.remove('over')); if (z) { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (get(id)?.k === 'task') patch(id, { d: z.dataset.drop }); } });
