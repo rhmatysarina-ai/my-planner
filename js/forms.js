@@ -3,7 +3,7 @@ const AREAS = ['Personal', 'Work', 'Home', 'Health', 'Money', 'Travel', 'Learnin
 const REMIND = [['', 'No reminder'], ['0', 'When it starts'], ['5', '5 minutes before'], ['10', '10 minutes before'], ['30', '30 minutes before'], ['60', '1 hour before'], ['120', '2 hours before'], ['1440', 'The day before']];
 const FORMS = {
   task: ['task', [['t', 'What needs doing', 'text', 1], ['d', 'Day', 'date'], ['s', 'Starts', 'time'], ['e', 'Ends', 'time'], ['al', 'Remind me', 'select', REMIND], ['c', 'Colour', 'colour'], ['top', 'Top priority this week', 'check'], ['x', 'Notes', 'area']]],
-  habit: ['habit', [['t', 'Habit', 'text', 1], ['n', 'Days a week', 'select', [[7, 'Every day'], [6, '6 days'], [5, '5 days'], [4, '4 days'], [3, '3 days'], [2, '2 days'], [1, 'Once']]], ['x', 'Why it matters', 'text'], ['s', 'Remind me at', 'time'], ['days', 'Remind me on', 'days'], ['cv', 'Picture', 'cover']]],
+  habit: ['habit', [['t', 'Habit', 'text', 1], ['n', 'Days a week', 'select', [[7, 'Every day'], [6, '6 days'], [5, '5 days'], [4, '4 days'], [3, '3 days'], [2, '2 days'], [1, 'Once']]], ['ch', 'Part of my challenge (counts every day)', 'check'], ['x', 'Why it matters', 'text'], ['s', 'Remind me at', 'time'], ['days', 'Remind me on', 'days'], ['cv', 'Picture', 'cover']]],
   routine: ['routine', [['t', 'Name', 'text', 1], ['w', 'Clears itself', 'select', [['morning', 'Every morning'], ['evening', 'Every evening'], ['week', 'Every week'], ['month', 'Every month']]], ['c', 'Colour', 'colour'], ['s', 'Time', 'time'], ['wd', 'Day, if weekly', 'select', [6, 0, 1, 2, 3, 4, 5].map(i => [i, WD[i]])], ['al', 'Remind me', 'select', REMIND.slice(0, -1)], ['steps', 'Steps, one per line', 'lines']]],
   project: ['project', [['t', 'Project', 'text', 1], ['a', 'Category', 'area1'], ['x', 'What it is', 'area'], ['by', 'Finish by', 'date'], ['steps', 'Steps, one per line', 'steps'], ['cv', 'Picture', 'cover']]],
   goal: ['goal', [['t', 'Goal', 'text', 1], ['a', 'Category', 'area1'], ['by', 'By month', 'month'], ['x', 'Why you want it', 'area'], ['tgt', 'Number to reach, if it has one', 'number'], ['now', 'Where you are now', 'number'], ['steps', 'Steps, one per line', 'steps'], ['cv', 'Picture', 'cover']]],
@@ -52,7 +52,7 @@ function form(kind, id, preset = {}) {
   const [name, fs] = FORMS[kind], o = { ...(kind === 'settings' ? cfg() : kind === 'profile' ? { ...BASE, ...profile(), ...get('profile') } : kind === 'watering' ? { wa: '10:00', wz: '19:00', wh: 3, ...cfg() } : get(id)), ...preset };
   F = { kind, id };
   openDlg(`<form data-f="save" class="sheet"><header><h2 id="dlgt">${kind === 'settings' ? 'Preferences' : kind === 'checkin' ? 'Check-in, ' + fmt(id.slice(3)) : kind === 'watering' ? 'Water reminders' : (id ? 'Edit ' : 'New ') + name}</h2>${icb('x', 'Close', 'close')}</header>
-    <div class="flds">${kind === 'profile' ? '<p class="hint wide">Used only on this device to estimate your energy needs. If the target changes, you’re asked first.</p>' : kind === 'checkin' ? '<p class="hint wide">Everything is optional.</p>' : ''}${fs.filter(f => !(f[0] === 'al' && o.cal)).map(f => field(f, o[f[0]])).join('')}</div>
+    <div class="flds">${kind === 'profile' ? '<p class="hint wide">Used only on this device to estimate your energy needs. If the target changes, you’re asked first.</p>' : kind === 'checkin' ? '<p class="hint wide">Everything is optional.</p>' : ''}${fs.filter(f => !(f[0] === 'al' && o.cal) && !(f[0] === 'ch' && !chal())).map(f => field(f, o[f[0]])).join('')}</div>
     ${kind === 'settings' ? '<p class="hint">The food numbers start at the EU label reference for an average adult, plus 2 litres of water. Change them to what suits you or what your doctor or dietitian advised.</p>' : ''}
     ${['task', 'trip', 'routine', 'habit', 'watering'].includes(kind) && !o.cal ? `<p class="hint">Reminders ring through Apple Calendar, so add ${kind === 'watering' ? 'them there. Each time becomes a short event that repeats every day' : 'it there after choosing one'}.</p>` + btn(ic('plan') + 'Save and add to Apple Calendar', 'calform', {}, 'ghost') : ''}
     <footer>${id && get(id) && !['settings', 'watering', 'profile', 'exer'].includes(kind) ? btn('Delete', 'remove', { id }, 'ghost') : ''}<button class="b main">Save</button></footer></form>`);
@@ -69,6 +69,7 @@ async function saveForm(el) {
     else o[n] = v;
   }
   if (kind === 'habit' || kind === 'chore') { if ('n' in o) o.n = +o.n; if ('w' in o) o.w = +o.w; }
+  if (kind === 'habit') { const on = o.ch; delete o.ch; if (chal()) { Object.assign(o, chSet(old, on)); if (on) o.n = 7; } }
   if (FIXED[kind]) { const bad = badRange(o); if (bad) return toast(bad); if (kind === 'profile') { o.no = ''; const a = ageOn(o.born, today()); if (a < 18 || a > 100) return toast('Targets here are for adults. Check the date of birth.'); } }
   if (kind === 'exer') o.inc = o.inc > 0 ? o.inc : 2.5;
   if (kind === 'board' && !o.t && !photoSrc(o.cv) && !o.cv) return toast('Pick a picture or write a few words.');

@@ -1,6 +1,6 @@
 // Actions, forms, events and start-up.
 const ACTS = {
-  ...FOODACTS, ...CALACTS, ...LISTACTS, ...TRAINACTS, ...BODYACTS,
+  ...FOODACTS, ...CALACTS, ...LISTACTS, ...TRAINACTS, ...CHALACTS, ...BODYACTS,
   close: closeDlg,
   menu: () => document.body.classList.toggle('menu'),
   goto: o => { closeIf(); location.hash = HASH[o.p] || o.p; },
@@ -45,7 +45,7 @@ async function saveFile(name, docs) {
 }
 const closeIf = () => { if ($('#dlg').open) closeDlg(); };
 const SUBMIT = {
-  ...TRAINSUBMIT,
+  ...TRAINSUBMIT, ...CHALSUBMIT,
   save: saveForm,
   thought: (o, t) => { put({ k: 'thought', t }); toast('Kept. Sort it from Home or Notes.'); },
   task: (o, t) => put({ k: 'task', t, d: o.d, done: false, c: 'blue' }),
@@ -78,12 +78,12 @@ const CHANGE = {
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (el) { ACTS[el.dataset.a]?.({ ...el.dataset }, el); return; }
   if (e.target.closest('#nav a')) document.body.classList.remove('menu');
-  if (e.target === $('#dlg') && !F && !E && !TD && N?.step !== 'review') closeDlg();
+  if (e.target === $('#dlg') && !F && !E && !TD && !$('#co') && N?.step !== 'review') closeDlg();
 });
 document.addEventListener('submit', e => {
   const el = e.target.closest('[data-f]'); if (!el) return; e.preventDefault();
   const k = el.dataset.f, i = el.elements.t, t = (i?.value || '').trim();
-  if (!['save', 'setup', 'list', 'phases', 'tnew'].includes(k) && !t) return;
+  if (!['save', 'setup', 'list', 'phases', 'tnew', 'chal'].includes(k) && !t) return;
   if (el.classList.contains('quick') || el.id === 'catch') i.value = i._v0 = '';
   SUBMIT[k]({ ...el.dataset }, k === 'save' ? null : t, el);
 });
