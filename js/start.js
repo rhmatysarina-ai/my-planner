@@ -1,6 +1,6 @@
 // Actions, forms, events and start-up.
 const ACTS = {
-  ...FOODACTS, ...CALACTS, ...LISTACTS, ...TRAINACTS, ...CHALACTS, ...BODYACTS,
+  ...FOODACTS, ...CALACTS, ...LISTACTS, ...TRAINACTS, ...CHALACTS, ...DEENACTS, ...BODYACTS,
   close: closeDlg,
   menu: () => document.body.classList.toggle('menu'),
   goto: o => { closeIf(); location.hash = HASH[o.p] || o.p; },
@@ -11,7 +11,7 @@ const ACTS = {
   watering: () => form('watering', 'settings'),
   remove: o => { closeIf(); if (S.ui.note === o.id) S.ui.note = ''; del(o.id); },
   flip: o => { const [p, k] = o.p.split('.'), x = get(o.id); patch(o.id, k ? { [p]: { [k]: !x[p]?.[k] } } : { [p]: !x[p] }); },
-  habit: o => patch(o.id, { done: { [o.d]: !habitOn(get(o.id), o.d) } }),
+  habit: o => { const h = get(o.id); if (h.au === 'pray' && !h.done?.[o.d]) return toast('This ticks itself when all five prayers are done.', 'Prayers', () => ACTS.goto({ p: 'deen' })); patch(o.id, { done: { [o.d]: !h.done?.[o.d] } }); },
   step: o => { const x = get(o.id); patch(o.id, { [o.key]: x[o.key].map((s, i) => i === +o.i ? { ...s, done: !s.done } : s) }); },
   rstep: o => { const r = get(o.id), t = ticked(r), k = period(r); patch(o.id, { log: { [k]: t.includes(o.s) ? t.filter(s => s !== o.s) : [...t, o.s] } }); },
   move: o => patch(o.id, { d: o.d }),
@@ -45,7 +45,7 @@ async function saveFile(name, docs) {
 }
 const closeIf = () => { if ($('#dlg').open) closeDlg(); };
 const SUBMIT = {
-  ...TRAINSUBMIT, ...CHALSUBMIT,
+  ...TRAINSUBMIT, ...CHALSUBMIT, ...DEENSUBMIT,
   save: saveForm,
   thought: (o, t) => { put({ k: 'thought', t }); toast('Kept. Sort it from Home or Notes.'); },
   task: (o, t) => put({ k: 'task', t, d: o.d, done: false, c: 'blue' }),
@@ -78,12 +78,12 @@ const CHANGE = {
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (el) { ACTS[el.dataset.a]?.({ ...el.dataset }, el); return; }
   if (e.target.closest('#nav a')) document.body.classList.remove('menu');
-  if (e.target === $('#dlg') && !F && !E && !TD && !$('#co') && N?.step !== 'review') closeDlg();
+  if (e.target === $('#dlg') && !F && !E && !TD && !$('#co') && !$('[data-f=ram],[data-f=deenset]') && N?.step !== 'review') closeDlg();
 });
 document.addEventListener('submit', e => {
   const el = e.target.closest('[data-f]'); if (!el) return; e.preventDefault();
   const k = el.dataset.f, i = el.elements.t, t = (i?.value || '').trim();
-  if (!['save', 'setup', 'list', 'phases', 'tnew', 'chal'].includes(k) && !t) return;
+  if (!['save', 'setup', 'list', 'phases', 'tnew', 'chal', 'ram', 'deenset'].includes(k) && !t) return;
   if (el.classList.contains('quick') || el.id === 'catch') i.value = i._v0 = '';
   SUBMIT[k]({ ...el.dataset }, k === 'save' ? null : t, el);
 });

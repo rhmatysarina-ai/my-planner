@@ -10,3 +10,9 @@ This folder is a complete web app (no build step). Put it on any HTTPS static ho
 Training, nutrition targets and check-ins are blank until the person loads a private setup file or fills them in. Health data stays in the browser's own storage: never commit setup files or backups. There is no analytics, and fonts are served from this folder.
 
 Apple Calendar: tasks and trips make a calendar file on the phone. Events come in as text copied by an iPhone Shortcut (steps are in Plan > Apple Calendar).
+
+## Deen section
+
+Prayer times and the qibla are calculated on the device with [Adhan JS](https://github.com/batoulapps/adhan-js) (MIT, `vendor/`). The location stays in the browser's own storage.
+
+`quran/` holds one file per surah: Arabic (Uthmani text, Hafs, King Fahd Complex encoding), a pronunciation and an English translation (Saheeh International, unchanged), collected from [quran-api](https://github.com/fawazahmed0/quran-api). The pronunciation is generated from the Arabic by rule and was compared with the Tanzil transliteration. Surah names are from [quran-json](https://github.com/risan/quran-json) (CC BY). Arabic is set in Amiri Quran (OFL, `fonts/`).

@@ -97,9 +97,10 @@ function trainPage() {
   return head + (v === 'day' ? trainDay(d, ph) : v === 'week' ? trainWeek(wk) : trainProgress());
 }
 const fasting = d => { const p = phaseOn(d); return !!p?.fast && T().fast?.[d] !== false; };
-const fastTimes = d => (T()?.times || []).filter(x => x.d <= d).at(-1) || { i: '', s: '' };
+// With a location, iftar and suhoor follow the prayer times; a time typed for a day wins on that day only.
+const fastTimes = d => { const l = T()?.times || [], t = prayerTimes(d); return t ? l.find(x => x.d === d) || { i: clock(t.m), s: clock(t.f) } : l.filter(x => x.d <= d).at(-1) || { i: '', s: '' }; };
 const fastBox = d => { if (!phaseOn(d)?.fast) return ''; const f = fasting(d), t = fastTimes(d); return card('', `<div class="fast"><div class="chips">${[[1, 'Fasting'], [0, 'Not fasting']].map(([v, l]) => `<button type="button" class="chip" aria-pressed="${f === !!v}" data-a="tfast" data-d="${d}" data-v="${v}">${l}</button>`).join('')}</div>
-  <div class="fld"><label for="ft-s-${d}">Suhoor ends</label><input type="time" id="ft-s-${d}" value="${esc(t.s)}" data-c="ttime" data-d="${d}" data-k="s"></div><div class="fld"><label for="ft-i-${d}">Iftar</label><input type="time" id="ft-i-${d}" value="${esc(t.i)}" data-c="ttime" data-d="${d}" data-k="i"></div></div><p class="hint">Times carry on to the next days until you change them.</p>`); };
+  <div class="fld"><label for="ft-s-${d}">Suhoor ends</label><input type="time" id="ft-s-${d}" value="${esc(t.s)}" data-c="ttime" data-d="${d}" data-k="s"></div><div class="fld"><label for="ft-i-${d}">Iftar</label><input type="time" id="ft-i-${d}" value="${esc(t.i)}" data-c="ttime" data-d="${d}" data-k="i"></div></div><p class="hint">${hasPlace() ? 'From your prayer times. Changing one here counts for this day only.' : 'Times carry on to the next days until you change them.'}</p>`); };
 
 function trainDay(d, ph) {
   if (!ph) return empty('Nothing is planned before your first phase.', btn('Go to the first day', 'tgo', { d: phases()[0].from }));
@@ -300,6 +301,7 @@ const TRAINSUBMIT = {
   },
 };
 const TRAINCHANGE = {
+  rammode: el => { const i = el.nextElementSibling; i.hidden = el.value !== 'other'; if (!i.hidden) i.focus(); },
   tset: el => { const o = el.dataset, l = logOf(o.d), e = l?.ex.find(q => q.x === o.x), s = e?.sets?.[+o.j]; if (!s) return; const v = el.value.trim(); if (v === '' && o.f !== 'e') { el.value = s[o.f]; return; } const ex = copy(l.ex), q = ex.find(z => z.x === o.x), n = { ...s, [o.f]: v }; q.sets[+o.j] = setOf(q, n.w, n.r, n.e ?? ''); patch(l.id, { ex }); },
   tpain: el => patch(openLog(el.dataset.d).id, { pain: el.value === '' ? null : +el.value }),
   tnote: el => patch(openLog(el.dataset.d).id, { note: el.value }),

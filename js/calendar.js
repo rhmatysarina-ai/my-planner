@@ -60,7 +60,7 @@ function readCal(text) {
 function compareCal(text) {
   const own = new Set([...all('trip').filter(t => t.from).map(t => calKey({ t: t.t, d: t.from })), ...waterTimes().map(s => s + '|' + WATER.toLowerCase()), ...[...all('routine'), ...all('habit')].filter(r => r.s).map(r => r.s + '|' + r.t.toLowerCase())]);
   const { list, bad } = readCal(text), T = all('task'), have = new Set(T.flatMap(t => [t.d && calKey(t), t.cal]).filter(Boolean)), keys = new Set(list.map(calKey)), end = list.at(-1)?.d || '';
-  return { list, bad, add: list.filter(v => !have.has(calKey(v)) && !own.has(calKey(v)) && !own.has(v.s + '|' + v.t.toLowerCase())), gone: T.filter(t => t.cal && !keys.has(t.cal) && !t.done && t.cal.slice(0, 10) >= today() && t.cal.slice(0, 10) <= end) };
+  return { list, bad, add: list.filter(v => !/^(Fajr|Dhuhr|Asr|Maghrib|Isha) prayer$/.test(v.t) && !have.has(calKey(v)) && !own.has(calKey(v)) && !own.has(v.s + '|' + v.t.toLowerCase())), gone: T.filter(t => t.cal && !keys.has(t.cal) && !t.done && t.cal.slice(0, 10) >= today() && t.cal.slice(0, 10) <= end) };
 }
 
 // ---------- Screens ----------

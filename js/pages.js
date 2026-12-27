@@ -1,6 +1,6 @@
 // Every page is a function that returns HTML from what is stored.
 const NAV = [['', [['home', 'Home']]], ['Productivity', [['plan', 'Plan'], ['habits', 'Habits'], ['routines', 'Routines'], ['projects', 'Projects'], ['notes', 'Notes'], ['reset', 'Reset']]],
-  ['Vision', [['year', 'Your year'], ['goals', 'Goals'], ['bucket', 'Bucket list']]], ['Health', [['train', 'Training'], ['food', 'Nutrition'], ['checkin', 'Check-in']]], ['Lifestyle', [['money', 'Money'], ['travel', 'Travel'], ['household', 'Household']]], ['', [['prefs', 'Preferences']]]];
+  ['Vision', [['year', 'Your year'], ['goals', 'Goals'], ['bucket', 'Bucket list']]], ['Health', [['train', 'Training'], ['food', 'Nutrition'], ['checkin', 'Check-in']]], ['Deen', [['deen', 'Prayers'], ['qibla', 'Qibla'], ['quran', 'Quran'], ['salah', 'How to pray']]], ['Lifestyle', [['money', 'Money'], ['travel', 'Travel'], ['household', 'Household']]], ['', [['prefs', 'Preferences']]]];
 const HASH = { food: 'nutrition', prefs: 'preferences', train: 'training', checkin: 'check-in' };
 const route = () => { const h = location.hash.slice(1), k = Object.keys(HASH).find(k => HASH[k] === h) || h; return PAGES[k] ? k : 'home'; };
 const link = (k, l) => `<a href="#${HASH[k] || k}" ${route() === k ? 'aria-current="page"' : ''}>${ic(k)}<span>${l}</span></a>`;
@@ -29,7 +29,7 @@ const welcome = () => `<section class="welcome"><div class="art">${scene('mounta
   <div class="acts"><button class="b main">Start my planner</button>${btn('Look around with examples first', 'demo')}</div></form></section>`;
 
 // ---------- Shared data views ----------
-const habitOn = (h, d) => !!h.done?.[d];
+const habitOn = (h, d) => !!h.done?.[d] || h.au === 'pray' && prayed(d) === 5;
 const streak = h => { let n = 0, d = today(); if (!habitOn(h, d)) d = plus(d, -1); while (habitOn(h, d)) { n++; d = plus(d, -1); } return n; };
 const period = (r, d = today()) => r.w === 'week' ? monday(d) : r.w === 'month' ? d.slice(0, 7) : d;
 const ticked = (r, d) => r.log?.[period(r, d)] || [];
@@ -42,11 +42,11 @@ const nextTrip = () => all('trip').filter(t => t.from && (t.to || t.from) >= tod
 
 // ---------- Home ----------
 function home() {
-  const c = cfg(), d = today(), h = new Date().getHours(), pl = planOn(d), ch = chal(), hb = all('habit').sort(by(x => (x.ch ? 0 : 1e15) + x.at)), t = totals(d), m = money(d.slice(0, 7)), trip = nextTrip(), g = all('goal').filter(x => progress(x) < 100).sort(by(x => x.by || '9'))[0], th = all('thought'), top = all('task').filter(x => x.top && !x.done && (!x.d || x.d <= plus(monday(d), 6)));
+  const c = cfg(), d = today(), h = new Date().getHours(), pl = planOn(d), ch = chal(), hb = dayHabits(d), t = totals(d), m = money(d.slice(0, 7)), trip = nextTrip(), g = all('goal').filter(x => progress(x) < 100).sort(by(x => x.by || '9'))[0], th = all('thought'), top = all('task').filter(x => x.top && !x.done && (!x.d || x.d <= plus(monday(d), 6)));
   const w = num(get(dayId(d))?.water);
   return title(`Good ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}${c.name ? ', ' + esc(c.name) : ''}`, long(d)) + `
-  <div class="grid home"><section class="hero today"><header><h2>Today</h2>${btn('Open plan', 'goto', { p: 'plan' }, 'ghost')}</header><div class="tl">${pl.length ? pl.slice(0, 8).map(x => `<div class="ev ${color(x.c)} ${x.done ? 'done' : ''}"><time>${esc(x.s || 'Any')}</time>${x.rt ? `<a class="t" href="#routines">${esc(x.t)}</a>` : `<button type="button" class="t" data-a="edit" data-id="${esc(x.id)}">${esc(x.t)}</button>${ck(x.done, x.t, 'flip', { id: x.id, p: 'done' })}`}</div>`).join('') : '<p>Nothing planned yet.</p>'}</div>${quick('task', 'Add something for today', { d })}</section>
-  ${card(ch ? `${esc(ch.t)} <small>${esc(chLabel(ch))}</small>` : 'Habits', hb.length ? hb.map(x => `<div class="row ${habitOn(x, d) ? 'done2' : ''}">${ck(habitOn(x, d), x.t, 'habit', { id: x.id, d })}<span class="t">${esc(x.t)}</span><span class="wk">${week(d).map(y => `<i class="${habitOn(x, y) ? 'on' : ''}"></i>`).join('')}</span></div>`).join('') : empty('Pick one small thing to do most days.', newBtn('habit', 'New habit')), hb.length ? btn('Open', 'goto', { p: 'habits' }, 'ghost') : '')}
+  <div class="grid home"><section class="hero today"><header><h2>Today</h2>${btn('Open plan', 'goto', { p: 'plan' }, 'ghost')}</header>${prayLine()}<div class="tl">${pl.length ? pl.slice(0, 8).map(x => `<div class="ev ${color(x.c)} ${x.done ? 'done' : ''}"><time>${esc(x.s || 'Any')}</time>${x.rt ? `<a class="t" href="#routines">${esc(x.t)}</a>` : `<button type="button" class="t" data-a="edit" data-id="${esc(x.id)}">${esc(x.t)}</button>${ck(x.done, x.t, 'flip', { id: x.id, p: 'done' })}`}</div>`).join('') : '<p>Nothing planned yet.</p>'}</div>${quick('task', 'Add something for today', { d })}</section>
+  ${card(ch ? `${esc(ch.t)} <small>${esc(chLabel(ch))}</small>` : 'Habits', hb.length ? hb.map(x => `<div class="row ${habitOn(x, d) ? 'done2' : ''}">${ck(habitOn(x, d), hName(x, d), 'habit', { id: x.id, d })}<span class="t">${esc(hName(x, d))}</span><span class="wk">${week(d).map(y => `<i class="${habitOn(x, y) ? 'on' : ''}"></i>`).join('')}</span></div>`).join('') : empty('Pick one small thing to do most days.', newBtn('habit', 'New habit')), hb.length ? btn('Open', 'goto', { p: 'habits' }, 'ghost') : '')}
   ${card('Top priorities', (top.length ? top.map(x => row(x, 'task', x.done, 'done', x.d ? fmt(x.d, { weekday: 'long' }) : 'This week')).join('') : '<p class="soft">Three is plenty for a week.</p>') + quick('top', 'Add a priority'))}
   ${g ? `<a class="trip mini goal" href="#goals">${cover(g.cv)}<div><p class="fig">${progress(g)}%</p><span>${g.by ? 'by ' + esc(MONTHS[+g.by.slice(5, 7) - 1] || '') : 'so far'}</span><h2>${esc(g.t)}</h2></div></a>` : ''}
   ${card('Food today', `<div class="fh">${plate(t.kcal, c.kcal)}<div class="macs">${macros(t, c)}</div></div>${foodButtons(d)}<div class="wt"><span>${ic('drop')} ${w} of ${c.water} ml water</span>${btn('+ 250 ml', 'water', { d, n: Math.round(w / 250) + 1 })}</div>`, btn('Open', 'goto', { p: 'food' }, 'ghost'), 'foodcard')}
