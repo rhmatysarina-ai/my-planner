@@ -3,7 +3,7 @@ const NAV = [['', [['home', 'Home']]], ['Productivity', [['plan', 'Plan'], ['hab
   ['Vision', [['year', 'Your year'], ['goals', 'Goals'], ['bucket', 'Bucket list']]], ['Health', [['train', 'Training'], ['food', 'Nutrition'], ['checkin', 'Check-in']]], ['Deen', [['deen', 'Prayers'], ['qibla', 'Qibla'], ['quran', 'Quran'], ['salah', 'How to pray']]], ['Lifestyle', [['money', 'Money'], ['travel', 'Travel'], ['household', 'Household']]], ['', [['prefs', 'Preferences']]]];
 const HASH = { food: 'nutrition', prefs: 'preferences', train: 'training', checkin: 'check-in' };
 const route = () => { const h = location.hash.slice(1), k = Object.keys(HASH).find(k => HASH[k] === h) || h; return PAGES[k] ? k : 'home'; };
-const link = (k, l) => `<a href="#${HASH[k] || k}" ${route() === k ? 'aria-current="page"' : ''}>${ic(k)}<span>${l}</span></a>`;
+const link = (k, l, also = []) => `<a href="#${HASH[k] || k}" ${route() === k || also.includes(route()) ? 'aria-current="page"' : ''}>${ic(k)}<span>${l}</span></a>`;
 const title = (t, s, x = '') => `<div class="title"><div><h1>${t}</h1><p>${s}</p></div>${x}</div>`;
 const newBtn = (kind, label, o = {}) => btn(ic('plus') + label, 'new', { kind, ...o }, 'main');
 
@@ -11,7 +11,7 @@ function drawShell() {
   const c = cfg();
   $('#brand').textContent = c.name ? `${c.name}’s planner` : 'My planner';
   $('#nav').innerHTML = NAV.map(([h, l]) => (h ? `<h3>${h}</h3>` : '') + l.map(x => link(...x)).join('')).join('');
-  $('#tabs').innerHTML = link('home', 'Home') + link('train', 'Training') + `<button type="button" class="plus" data-a="quickadd" aria-label="Add something">${ic('plus')}</button>` + link('goals', 'Goals') + `<button type="button" data-a="menu">${ic('more')}<span>More</span></button>`;
+  $('#tabs').innerHTML = link('home', 'Home') + link('train', 'Training') + `<button type="button" class="plus" data-a="quickadd" aria-label="Add something">${ic('plus')}</button>` + link('deen', 'Deen', ['qibla', 'quran', 'salah']) + `<button type="button" data-a="menu">${ic('more')}<span>More</span></button>`;
   const n = $('#note'), msg = S.demo ? `These are examples. Nothing here is saved. ${btn('Start my own planner', 'leavedemo', {}, 'main')}` : S.mode === 'memory' ? 'This browser blocks storage, so nothing you add will be kept.' : S.slow ? 'Your saved planner cannot be reached yet. Still trying.' : '';
   if (n._m !== msg) { n._m = msg; n.innerHTML = msg; n.hidden = !msg; }
   $('#catch').hidden = $('#tabs').hidden = !S.demo && !get('settings');
