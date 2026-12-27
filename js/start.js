@@ -1,10 +1,10 @@
 // Actions, forms, events and start-up.
 const ACTS = {
-  ...FOODACTS, ...CALACTS, ...LISTACTS, ...TRAINACTS, ...CHALACTS, ...DEENACTS, ...BODYACTS,
+  ...FOODACTS, ...CALACTS, ...LISTACTS, ...TRAINACTS, ...CHALACTS, ...DEENACTS, ...NOTEACTS, ...BODYACTS,
   close: closeDlg,
   menu: () => document.body.classList.toggle('menu'),
   goto: o => { closeIf(); location.hash = HASH[o.p] || o.p; },
-  quickadd: () => openDlg(`<div class="sheet"><header><h2 id="dlgt">Add something</h2>${icb('x', 'Close', 'close')}</header>${foodButtons(today())}<div class="ways">${[['task', 'plan', 'Task'], ['txn', 'money', 'Spending'], ['shop', 'cart', 'Groceries'], ['habit', 'habits', 'Habit']].map(([k, i, l]) => `<button type="button" data-a="new" data-kind="${k}" data-d="${today()}" data-dir="out" data-l="Groceries">${ic(i)}<b>${l}</b></button>`).join('')}<button type="button" data-a="goto" data-p="train">${ic('train')}<b>Workout</b></button><button type="button" data-a="cnew">${ic('checkin')}<b>Check-in</b></button></div></div>`),
+  quickadd: () => openDlg(`<div class="sheet"><header><h2 id="dlgt">Add something</h2>${icb('x', 'Close', 'close')}</header>${foodButtons(today())}<div class="ways">${[['task', 'plan', 'Task'], ['txn', 'money', 'Spending'], ['shop', 'cart', 'Groceries'], ['habit', 'habits', 'Habit']].map(([k, i, l]) => `<button type="button" data-a="new" data-kind="${k}" data-d="${today()}" data-dir="out" data-l="Groceries">${ic(i)}<b>${l}</b></button>`).join('')}<button type="button" data-a="goto" data-p="train">${ic('train')}<b>Workout</b></button><button type="button" data-a="cnew">${ic('checkin')}<b>Check-in</b></button><button type="button" data-a="goto" data-p="journal">${ic('journal')}<b>Journal</b></button><button type="button" data-a="newnote">${ic('notes')}<b>Note</b></button></div></div>`),
   new: ({ kind, a, area, ...o }) => form(kind, null, area ? { ...o, a: area } : o),
   edit: o => { const x = get(o.id); if (x) form(x.k, o.id); },
   prefs: () => form('settings', 'settings'),
@@ -22,8 +22,6 @@ const ACTS = {
   habmove: o => { S.ui.hab = +o.v ? Math.min(0, (S.ui.hab || 0) + +o.v) : 0; render(); },
   filter: o => { S.ui['f' + o.k] = o.v; render(); },
   open: o => { S.ui.open = S.ui.open === o.id ? '' : o.id; render(); },
-  note: o => { S.ui.note = o.id; render(); },
-  newnote: () => { const n = put({ k: 'note', t: '', x: '', g: '', ed: Date.now() }); S.ui.note = n.id; queueMicrotask(() => $('#nt-' + n.id)?.focus()); },
   yearmove: o => { S.ui.year = +o.v; render(); },
   yh: o => { S.ui.yh = o.v; render(); },
   monthmove: o => { const k = S.ui.month || today().slice(0, 7), d = new Date(+k.slice(0, 4), +k.slice(5) - 1 + +o.v, 1); S.ui.month = +o.v ? iso(d).slice(0, 7) : null; render(); },
@@ -47,6 +45,7 @@ const closeIf = () => { if ($('#dlg').open) closeDlg(); };
 const SUBMIT = {
   ...TRAINSUBMIT, ...CHALSUBMIT, ...DEENSUBMIT,
   save: saveForm,
+  pnote: (o, t) => put({ k: 'note', t: '', x: t, g: '', pj: o.id, ed: Date.now() }),
   thought: (o, t) => { put({ k: 'thought', t }); toast('Kept. Sort it from Home or Notes.'); },
   task: (o, t) => put({ k: 'task', t, d: o.d, done: false, c: 'blue' }),
   top: (o, t) => put({ k: 'task', t, d: '', top: true, done: false, c: 'blue' }),
@@ -116,7 +115,7 @@ document.addEventListener('dragover', e => { const z = e.target.closest?.('[data
 document.addEventListener('drop', e => { const z = e.target.closest?.('[data-drop]'); $$('.over').forEach(x => x.classList.remove('over')); if (z) { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (get(id)?.k === 'task') patch(id, { d: z.dataset.drop }); } });
 const tip = $('#tip'), showTip = e => { const el = e.target.closest?.('[data-tip]'); tip.hidden = !el; if (!el) return; tip.textContent = el.dataset.tip; const r = el.getBoundingClientRect(), w = tip.offsetWidth; tip.style.left = clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8) + 'px'; tip.style.top = Math.max(8, r.top - tip.offsetHeight - 8) + 'px'; };
 document.addEventListener('pointerover', showTip); document.addEventListener('focusin', showTip); addEventListener('scroll', () => tip.hidden = true, true);
-addEventListener('hashchange', () => { flush(); document.body.classList.remove('menu'); S.ui.open = ''; render(); scrollTo(0, 0); });
+addEventListener('hashchange', () => { flush(); document.body.classList.remove('menu'); S.ui.open = S.ui.note = S.ui.pj = ''; S.ui.jd = null; render(); scrollTo(0, 0); });
 const mq = matchMedia('(max-width:760px)'), fit = () => { S.ui.narrow = mq.matches; render(); }; mq.addEventListener('change', fit);
 let shown = today(); setInterval(() => { if (today() !== shown) { shown = today(); render(); } }, 6e4);
 

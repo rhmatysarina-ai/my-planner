@@ -173,6 +173,13 @@ dialog{border:0;padding:0;background:var(--card);color:var(--ink);border-radius:
 .map .r{border-radius:50%}.key .kr{background:var(--in);border-radius:50%;box-shadow:inset 0 0 0 1px var(--soft);margin-left:12px}.chh .pill{margin-top:5px;background:var(--sky);color:var(--skyink)}.ramc .acts{margin-top:12px}.ramc p+p{margin-top:6px}
 .rmt{display:grid;grid-template-columns:minmax(0,1fr) 172px;gap:8px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.rmt input{grid-column:1/-1}.rmt label{font-weight:500}
 
+/* Projects & notes */
+.nm{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:4px 0}.nm label{color:var(--soft);font-size:14px}.nm select{width:auto;max-width:60%;padding-block:6px}.nm .ng{flex:1;min-width:70px}.nl .chips{margin-bottom:10px}.ni .pill{margin-top:5px}
+.pjb{margin:-6px 0 6px -14px}.pjp{margin:-10px 0 10px}.pjx{margin-bottom:16px;white-space:pre-line}.nn{margin-top:10px}.quick+.ni{margin-top:12px}
+.moods{display:flex;gap:6px;flex-wrap:nowrap}.moods .chip{flex:1;padding-inline:4px;justify-content:center;text-align:center;min-width:0}.ne .pjb{margin:0 0 6px -14px}
+.je header{align-items:center}.je header>div{flex:1}.je h2{font:400 26px/1.2 var(--serif)}.je .nb{display:block;width:100%;background:none;border:0;padding:12px 0;min-height:min(46vh,380px);line-height:1.75;resize:none;field-sizing:content}.je .nb:focus{outline:0}.je footer{display:flex;justify-content:space-between;align-items:center;min-height:40px}
+.jm{font-size:14px;color:var(--soft);margin-top:16px}.jr{display:flex;align-items:center;gap:12px;padding-inline:4px}.jr .t{flex:1;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.jd{width:34px;text-align:center;flex:none}.jd b{display:block;font:400 21px/1.1 var(--serif)}
+
 /* Deen */
 .npr{display:flex;align-items:center;gap:10px;text-decoration:none;background:#ffffff14;border-radius:11px;padding:10px 12px;margin-bottom:10px;color:#fff}.npr>span{flex:1}.npr small,.npr .npt{color:#e3c9c6}.npr b{font-weight:600}
 .dtabs{margin:-6px 0 16px}.dtabs .chip{text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}.dtabs [aria-current]{background:var(--btn);color:var(--btnink);border-color:transparent}

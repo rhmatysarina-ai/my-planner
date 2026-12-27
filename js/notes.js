@@ -1,0 +1,65 @@
+// Projects & notes: one section with projects, notes (loose or belonging to a project) and a dated journal.
+// A note belongs to a project through pj. A journal day is one document, 'jr-DATE'.
+const MOODS = ['Great', 'Good', 'Okay', 'Low', 'Hard'];
+const PROMPTS = ['What made you smile today?', 'What are you grateful for?', 'What was on your mind today?', 'What did you learn today?', 'What would you like to do differently tomorrow?', 'Who or what gave you energy?', 'What are you proud of today?'];
+const NTABS = [['projects', 'Projects'], ['notes', 'Notes'], ['journal', 'Journal']];
+const noteHead = (t, x = '') => `<div class="title cht0"><h1>${t}</h1>${x}</div><nav class="chips scroll dtabs" aria-label="Projects and notes">${NTABS.map(([k, l]) => `<a class="chip" href="#${k}" ${route() === k ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`;
+const projectOf = n => { const p = n.pj && get(n.pj); return p?.k === 'project' ? p : null; };
+const notesOf = id => all('note').filter(n => n.pj === id).sort(by(n => -(n.ed || n.at)));
+const lines = n => String(n.x || '').split('\n').map(s => s.trim()).filter(Boolean);
+const noteName = n => n.t || lines(n)[0]?.slice(0, 70) || 'Untitled';
+const stamp = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const noteRow = (n, on, inside) => { const l = lines(n), p = inside ? null : projectOf(n); return `<button type="button" class="ni" aria-pressed="${on}" data-a="note" data-id="${esc(n.id)}"><b>${esc(noteName(n))}</b><small>${esc((n.t ? l[0] : l[1])?.slice(0, 70) || stamp(n.ed || n.at))}</small>${p ? pill(p.t, 'blue') : ''} ${pill(n.g)}</button>`; };
+const noteEditor = (o, back) => `<section class="card ne">${btn(ic('left') + back, 'note', { id: '' }, 'ghost back')}<input id="nt-${esc(o.id)}" class="nt" data-note="${esc(o.id)}" data-k="t" value="${esc(o.t)}" placeholder="Title" aria-label="Title">
+  <div class="nm"><label for="np-${esc(o.id)}">Project</label><select id="np-${esc(o.id)}" data-note="${esc(o.id)}" data-k="pj">${opts([['', 'None'], ...all('project').sort(by(p => p.t.toLowerCase())).map(p => [p.id, p.t])], projectOf(o)?.id || '')}</select><input id="ng-${esc(o.id)}" class="ng" data-note="${esc(o.id)}" data-k="g" value="${esc(o.g)}" placeholder="Tag" aria-label="Tag"></div>
+  <textarea id="nb-${esc(o.id)}" class="nb" data-note="${esc(o.id)}" data-k="x" placeholder="Start writing" aria-label="Note">\n${esc(o.x)}</textarea><footer><span class="soft">Edited ${stamp(o.ed || o.at)}. Saves as you type.</span>${icb('trash', 'Delete note', 'remove', { id: o.id })}</footer></section>`;
+
+function projectsPage() {
+  const o = S.ui.pj && get(S.ui.pj); if (o?.k === 'project') return projectPage(o);
+  const [f, l, a] = areaBar('project', all('project').sort(by(x => (progress(x) >= 100 ? 1 : 0) + (x.by || '9'))));
+  return noteHead('Projects', newBtn('project', 'New project', { area: a })) + f + (l.length ? `<div class="cards">${l.map(stepCard).join('')}</div>` : empty(a ? `No projects in ${esc(a)} yet.` : 'No projects yet. What has been sitting in your head?', newBtn('project', 'New project', { area: a })));
+}
+function projectPage(o) {
+  const l = notesOf(o.id), n = l.find(x => x.id === S.ui.note); if (n) return noteEditor(n, 'Back to ' + esc(o.t.length > 24 ? o.t.slice(0, 23) + '…' : o.t)).replace('ghost back"', 'ghost pjb"');
+  const t = (o.steps || []).length, d = (o.steps || []).filter(s => s.done).length;
+  return `${btn(ic('left') + 'All projects', 'pjopen', { id: '' }, 'ghost pjb')}<div class="title cht0"><h1>${esc(o.t)}</h1>${btn(ic('edit') + 'Edit', 'edit', { id: o.id })}</div><p class="pjp">${pill(o.a)} ${pill(o.by ? 'By ' + fmt(o.by) : '')}</p>${o.x ? `<p class="pjx">${esc(o.x)}</p>` : ''}<div class="grid two chg">
+    ${card('Notes', quick('pnote', 'Write a quick note', { id: o.id }) + (l.map(x => noteRow(x, false, true)).join('') || '<p class="soft nn">Ideas, links, measurements: anything for this project.</p>'), btn(ic('plus') + 'Longer note', 'newnote', { pj: o.id }, 'ghost'))}
+    ${card('Steps', (t ? bar(progress(o)) + `<p class="soft">${d} of ${t} done</p>` : '') + stepList(o))}</div>`;
+}
+function notesPage() {
+  const list = all('note').sort(by(x => -(x.ed || x.at))), ps = all('project').filter(p => list.some(n => n.pj === p.id)).sort(by(p => p.t.toLowerCase())), cur = S.ui.np === '-' || ps.some(p => p.id === S.ui.np) ? S.ui.np : '';
+  const q = (S.ui.nq || '').toLowerCase(), f = list.filter(n => (!cur || (cur === '-' ? !projectOf(n) : n.pj === cur)) && [n.t, n.x, n.g, projectOf(n)?.t].join(' ').toLowerCase().includes(q)), o = list.find(n => n.id === S.ui.note) || (S.ui.narrow ? null : f[0]), th = all('thought');
+  return noteHead('Notes', btn(ic('plus') + 'New note', 'newnote', {}, 'main')) + (th.length ? card('Thoughts to sort', th.map(thought).join('')) : '') + (list.length ? `<div class="notes ${S.ui.note && o ? 'open' : ''}"><section class="card nl">${ps.length ? chips([['', 'All'], ...ps.map(p => [p.id, p.t]), ['-', 'No project']], cur, 'npick') : ''}<input id="nq" type="search" placeholder="Search notes" aria-label="Search notes" value="${esc(S.ui.nq || '')}">${f.map(n => noteRow(n, n.id === o?.id)).join('') || '<p class="soft">No note matches.</p>'}</section>
+  ${o ? noteEditor(o, 'All notes') : ''}</div>` : empty('No notes yet.', btn(ic('plus') + 'New note', 'newnote', {}, 'main')));
+}
+
+// ---------- Journal ----------
+const jr = d => get('jr-' + d) || {};
+const written = () => all('jr').filter(j => (j.x || '').trim() || j.mo).sort(by(j => j.d)).reverse();
+function journalPage() {
+  const now = today(), d = S.ui.jd && S.ui.jd < now ? S.ui.jd : now, j = jr(d), l = written(), q = (S.ui.jq || '').toLowerCase(), f = l.filter(x => x.d !== d && (!q || ((x.x || '') + ' ' + (x.mo || '') + ' ' + fmt(x.d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })).toLowerCase().includes(q))), m = l.filter(x => x.d.slice(0, 7) === now.slice(0, 7)).length;
+  let mon = ''; const more = S.ui.jall ? f : f.slice(0, 30);
+  return noteHead('Journal') + `<div class="grid two chg jg"><section class="card je"><header><div><small>${fmt(d, { weekday: 'long' })}${d === now ? ', today' : ''}</small><h2>${fmt(d, { day: 'numeric', month: 'long', year: 'numeric' })}</h2></div>${icb('left', 'Day before', 'jmove', { v: -1 })}${d < now ? icb('right', 'Day after', 'jmove', { v: 1 }) + btn('Today', 'jmove', { v: 0 }, 'ghost') : ''}</header>
+    <div class="chips moods" role="group" aria-label="How was your day?">${MOODS.map(x => `<button type="button" class="chip" aria-pressed="${j.mo === x}" data-a="jmood" data-d="${d}" data-v="${x}">${x}</button>`).join('')}</div>
+    <textarea id="jt-${d}" class="nb" data-jr="${d}" placeholder="${PROMPTS[days('2024-01-01', d) % PROMPTS.length]}" aria-label="Journal for ${long(d)}">\n${esc(j.x)}</textarea><footer><span class="soft">${j.ed ? `Last written ${stamp(j.ed)}. ` : ''}Saves as you type.</span>${j.id ? icb('trash', 'Delete this entry', 'remove', { id: j.id }) : ''}</footer></section>
+    <section class="card"><header><h2>Earlier days</h2><span class="soft">${m} this month</span></header>${l.length > 1 || q ? `<input id="jq" type="search" placeholder="Search your journal" aria-label="Search your journal" value="${esc(S.ui.jq || '')}">` : ''}${more.map(x => { const k = fmt(x.d, { month: 'long', year: 'numeric' }), h = k !== mon ? `<h3 class="jm">${k}</h3>` : ''; mon = k; return h + `<button type="button" class="ni jr" data-a="jgo" data-d="${x.d}"><span class="jd"><b>${D(x.d).getDate()}</b><small>${WD[wd(x.d)]}</small></span><span class="t">${esc(lines(x).join(' ').slice(0, 110) || 'No words, just a mood.')}</span>${pill(x.mo)}</button>`; }).join('') || `<p class="soft">${q ? 'Nothing found.' : 'Days you write show up here.'}</p>`}${f.length > more.length ? btn('Show all', 'jall', {}, 'ghost') : ''}</section></div>`;
+}
+const NOTEACTS = {
+  note: o => { S.ui.note = o.id; render(); scrollTo(0, 0); },
+  newnote: o => {
+    const go = () => { const n = put({ k: 'note', t: '', x: '', g: '', pj: o.pj || (['-', undefined].includes(S.ui.np) ? '' : S.ui.np), ed: Date.now() }); S.ui.note = n.id; queueMicrotask(() => { scrollTo(0, 0); $('#nt-' + n.id)?.focus(); }); };
+    closeIf(); if (o.pj || route() === 'notes') return go(); location.hash = 'notes'; setTimeout(go, 60);
+  },
+  npick: o => { S.ui.np = o.v; S.ui.note = ''; render(); },
+  pjopen: o => { S.ui.pj = o.id; S.ui.note = ''; if (route() !== 'projects') location.hash = 'projects'; render(); scrollTo(0, 0); },
+  jmood: o => up('jr-' + o.d, 'jr', { d: o.d, mo: jr(o.d).mo === o.v ? '' : o.v }),
+  jmove: o => { flush(); S.ui.jd = +o.v ? plus(S.ui.jd || today(), +o.v) : null; if (S.ui.jd >= today()) S.ui.jd = null; render(); },
+  jgo: o => { flush(); S.ui.jd = o.d; render(); scrollTo(0, 0); },
+  jall: () => { S.ui.jall = 1; render(); },
+};
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.jr) { const v = el.value, d = el.dataset.jr; later('jr' + d, () => up('jr-' + d, 'jr', { d, x: v, ed: Date.now() })); }
+  else if (el.id === 'jq') { S.ui.jq = el.value; el._v0 = el.value; render(); }
+});
+Object.assign(PAGES, { projects: projectsPage, notes: notesPage, journal: journalPage });
