@@ -147,5 +147,99 @@ const WORDS = {
     ]
    ]
   ]
+ ],
+ "adhkar": [
+  {
+   "t": "Ayat al-Kursi",
+   "n": 1,
+   "q": [
+    [
+     2,
+     255
+    ]
+   ]
+  },
+  {
+   "t": "The three short surahs",
+   "w": "Al-Ikhlas, Al-Falaq and An-Nas. Say all three, then repeat.",
+   "n": 3,
+   "q": [
+    [
+     112,
+     0
+    ],
+    [
+     113,
+     0
+    ],
+    [
+     114,
+     0
+    ]
+   ]
+  },
+  {
+   "t": "Starting the morning",
+   "te": "Starting the evening",
+   "n": 1,
+   "m": [
+    "اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ",
+    "Allaahumma bika aṣbaḥnaa, wa bika amsaynaa, wa bika naḥyaa, wa bika namoot, wa ilaykan-nushoor",
+    "O Allah, by You we have reached the morning and by You we reach the evening. By You we live and by You we die, and to You is the resurrection."
+   ],
+   "e": [
+    "اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ",
+    "Allaahumma bika amsaynaa, wa bika aṣbaḥnaa, wa bika naḥyaa, wa bika namoot, wa ilaykal-maṣeer",
+    "O Allah, by You we have reached the evening and by You we reached the morning. By You we live and by You we die, and to You is the return."
+   ]
+  },
+  {
+   "t": "Asking for forgiveness",
+   "w": "Known as Sayyid al-istighfar.",
+   "n": 1,
+   "m": [
+    "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي، فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ",
+    "Allaahumma anta rabbee laa ilaaha illaa ant, khalaqtanee wa ana ‘abduk, wa ana ‘alaa ‘ahdika wa wa‘dika mastaṭa‘t, a‘oodhu bika min sharri maa ṣana‘t, aboo’u laka bini‘matika ‘alayy, wa aboo’u bidhambee, faghfir lee, fa’innahoo laa yaghfirudh-dhunooba illaa ant",
+    "O Allah, You are my Lord, there is no god but You. You created me and I am Your servant, and I keep Your covenant and promise as best I can. I seek refuge in You from the evil I have done. I acknowledge Your favour upon me and I acknowledge my sin, so forgive me, for no one forgives sins but You."
+   ]
+  },
+  {
+   "t": "Protection",
+   "n": 3,
+   "m": [
+    "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ، وَهُوَ السَّمِيعُ الْعَلِيمُ",
+    "Bismillaahil-ladhee laa yaḍurru ma‘asmihee shay’un fil-arḍi wa laa fis-samaa’, wa huwas-samee‘ul-‘aleem",
+    "In the name of Allah, with whose name nothing on earth or in heaven can harm, and He is the All-Hearing, the All-Knowing."
+   ]
+  },
+  {
+   "t": "Contentment",
+   "n": 3,
+   "m": [
+    "رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ نَبِيًّا",
+    "Raḍeetu billaahi rabbaa, wa bil-islaami deenaa, wa bimuḥammadin ṣallallaahu ‘alayhi wa sallama nabiyyaa",
+    "I am pleased with Allah as my Lord, with Islam as my religion, and with Muhammad, peace be upon him, as my Prophet."
+   ]
+  },
+  {
+   "t": "Refuge for the night",
+   "n": 3,
+   "only": "e",
+   "m": [
+    "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ",
+    "A‘oodhu bikalimaatillaahit-taammaati min sharri maa khalaq",
+    "I seek refuge in the perfect words of Allah from the evil of what He has created."
+   ]
+  },
+  {
+   "t": "Praise",
+   "w": "100 times is the full number. Fewer is fine while you build the habit.",
+   "n": 100,
+   "m": [
+    "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
+    "Subḥaanallaahi wa biḥamdih",
+    "Glory and praise be to Allah."
+   ]
+  }
  ]
 };

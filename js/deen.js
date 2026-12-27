@@ -4,7 +4,8 @@ const PR = [['f', 'Fajr', 2], ['d', 'Dhuhr', 4], ['a', 'Asr', 4], ['m', 'Maghrib
 const METHODS = [['MuslimWorldLeague', 'Muslim World League'], ['MoonsightingCommittee', 'Moonsighting Committee'], ['Turkey', 'Diyanet (Turkey)'], ['Egyptian', 'Egypt'], ['UmmAlQura', 'Umm al-Qura (Makkah)'], ['Karachi', 'Karachi'], ['NorthAmerica', 'ISNA (North America)'], ['Dubai', 'Dubai'], ['Qatar', 'Qatar'], ['Kuwait', 'Kuwait'], ['Singapore', 'Singapore, Malaysia, Indonesia'], ['France', 'France (12°)'], ['F15', '15° for Fajr and Isha']];
 const CITIES = [['Amsterdam', 52.37, 4.9], ['Antwerp', 51.22, 4.4], ['Barcelona', 41.39, 2.17], ['Belfast', 54.6, -5.93], ['Berlin', 52.52, 13.4], ['Birmingham', 52.48, -1.9], ['Brussels', 50.85, 4.35], ['Cairo', 30.04, 31.24], ['Cologne', 50.94, 6.96], ['Copenhagen', 55.68, 12.57], ['Cork', 51.9, -8.47], ['Dubai', 25.2, 55.27], ['Dublin', 53.35, -6.26], ['Eindhoven', 51.44, 5.48], ['Frankfurt', 50.11, 8.68], ['Glasgow', 55.86, -4.25], ['Groningen', 53.22, 6.57], ['Istanbul', 41.01, 28.98], ['Jakarta', -6.21, 106.85], ['Kuala Lumpur', 3.14, 101.69], ['Leeds', 53.8, -1.55], ['Lisbon', 38.72, -9.14], ['London', 51.51, -0.13], ['Madrid', 40.42, -3.7], ['Makkah', 21.42, 39.83], ['Manchester', 53.48, -2.24], ['Milan', 45.46, 9.19], ['Munich', 48.14, 11.58], ['New York', 40.71, -74.01], ['Oslo', 59.91, 10.75], ['Paris', 48.86, 2.35], ['Rabat', 34.02, -6.84], ['Rome', 41.9, 12.5], ['Rotterdam', 51.92, 4.48], ['Stockholm', 59.33, 18.07], ['The Hague', 52.08, 4.31], ['Toronto', 43.65, -79.38], ['Utrecht', 52.09, 5.12], ['Vienna', 48.21, 16.37], ['Warsaw', 52.23, 21.01], ['Zurich', 47.38, 8.54]];
 const deen = () => get('deen') || {};
-const extras = () => deen().ex || ['Morning adhkar', 'Evening adhkar', 'Witr'];
+const extras = () => { const e = deen().ex; return e && e.join() !== 'Morning adhkar,Evening adhkar,Witr' ? e : ['Morning adhkar', 'Evening adhkar']; };       // the first version's list also had Witr
+const adhkarOf = e => { const m = /(morning|evening)\s+a\w*k\w*r/i.exec(e); return m ? m[1][0].toLowerCase() : ''; };
 const prayDoc = d => get('pray-' + d) || {};
 const prayed = d => PR.filter(p => prayDoc(d).p?.[p[0]]).length;
 const paused = d => !!prayDoc(d).off;
@@ -67,7 +68,7 @@ function deenPage() {
   const list = PR.map(([k, n]) => `<div class="cht ${x.p?.[k] ? 'on' : ''}"><button type="button" class="chb" role="checkbox" aria-checked="${!!x.p?.[k]}" data-a="pray" data-d="${d}" data-k="${k}" ${off ? 'disabled' : ''}><span class="cb">${ic('check')}</span><span class="t">${n}${ram && dayFast(d) && k === 'f' ? '<small>Suhoor ends</small>' : ram && dayFast(d) && k === 'm' ? '<small>Iftar</small>' : k === 'd' && wd(d) === 4 ? '<small>Friday: Jumu‘ah at the mosque replaces it</small>' : ''}</span>${t ? `<time>${clock(t[k])}</time>` : ''}</button></div>`).join('');
   return deenHead('Prayers', btn(ic('prefs') + 'Settings', 'dset')) + (hasPlace() ? hero : placeAsk('See your prayer times')) + `<div class="grid two chg"><section class="card"><header><h2>${d === now ? 'Today' : long(d)}</h2>${icb('left', 'Earlier', 'pday', { v: -1 })}${d < now ? icb('right', 'Later', 'pday', { v: 1 }) : ''}</header>
     ${off ? '<p class="soft">Paused. This day doesn’t break your streak.</p>' : ''}<div class="chl">${list}</div>${t ? `<p class="soft">Sunrise ${clock(t.s)}. ${esc(deen().place || 'Your location')}, ${esc(METHODS.find(m => m[0] === (deen().m || 'MuslimWorldLeague'))[1])}.</p>` : ''}
-    ${extras().length ? `<h3>Extra</h3>${extras().map(e => `<div class="row ${x.x?.[e] ? 'done2' : ''}">${ck(x.x?.[e], e, 'pextra', { d, e })}<span class="t">${esc(e)}</span></div>`).join('')}` : ''}
+    ${extras().length ? `<h3>Extra</h3>${extras().map(e => `<div class="row ${x.x?.[e] ? 'done2' : ''}">${ck(x.x?.[e], e, 'pextra', { d, e })}<span class="t">${esc(e)}</span>${adhkarOf(e) ? icb('info', 'What is ' + e + ' and how to do it', 'adhkar', { d, e }) : ''}</div>`).join('')}` : ''}
     <div class="acts">${btn(off ? 'Resume prayers' : 'Not praying today', 'ppause', { d }, 'ghost')}${t && d === now ? btn(ic('plan') + 'Remind me', 'prcal', {}, 'ghost') : ''}</div>${off ? '' : '<p class="hint">Use Not praying today for your period. It keeps your streak.</p>'}</section>
     <div class="stack">${card('Last 7 days', `<div class="pw">${wk.map(y => `<button type="button" data-a="pgo" data-d="${y}" aria-label="${long(y)}: ${paused(y) ? 'paused' : prayed(y) + ' of 5'}" ${y === d ? 'aria-current="date"' : ''}><span>${WD[wd(y)][0]}</span>${PR.map(p => `<i class="${paused(y) ? 'z' : prayDoc(y).p?.[p[0]] ? 'on' : ''}"></i>`).join('')}</button>`).join('')}</div><p class="soft">${plural(prayStreak(), 'day')} in a row with all five.</p>`)}
     ${ram ? fastBox(d) || card('Fasting', `<div class="chips">${[[1, 'Fasting'], [0, 'Not fasting']].map(([v, l]) => `<button type="button" class="chip" aria-pressed="${dayFast(d) === !!v}" data-a="pfast" data-d="${d}" data-v="${v}">${l}</button>`).join('')}</div>`) : ''}
@@ -137,6 +138,22 @@ function salahPage() {
     ${card('Dhikr counter', `<button type="button" class="tas" data-a="tasbih"><span class="tr">${T3 ? heavy(T3[0]) : 'Done'}</span><b>${T3 ? tb.n : 100}</b><small>${T3 ? `of ${T3[2]}. ${T3[1]}` : 'Tap to start again'}</small></button>${btn('Start again', 'tasreset', {}, 'ghost')}`)}${card('Other words', WORDS.after.map(s => say(s)).join(''))}${KEY}</div></div>`;
 }
 
+// ---------- Adhkar guide ----------
+let AD = null; // {w: 'm' or 'e', d, e, n: counts}
+const adList = w => WORDS.adhkar.filter(a => !a.only || a.only === w);
+const adBtn = (a, i) => { const n = AD.n[i] || 0, ok = n >= a.n; return `<button type="button" class="adc ${ok ? 'on' : ''}" data-a="adtap" data-i="${i}" aria-label="${esc(a.t)}: ${n} of ${a.n}">${ok ? ic('check') + 'Done' : a.n === 1 ? 'Tap when said' : `Tap each time <b>${n} of ${a.n}</b>`}</button>`; };
+async function adhkarDlg(o) {
+  const w = adhkarOf(o.e), m = w === 'm'; await Promise.all([2, 112, 113, 114].map(loadSurah)); AD = { w, d: o.d, e: o.e, n: S.ui['ad' + w + o.d] || (S.ui['ad' + w + o.d] = []) };
+  const words = p => `<div class="qr"><p class="tr">${heavy(p[1])}</p><p class="ar" lang="ar" dir="rtl">${esc(p[0])}</p><p class="en">${esc(p[2])}</p></div>`;
+  const surah = ([s, v]) => { const q = quran[s]?.v; return !q ? `<p class="soft">Open ${esc(SURAHS[s - 1][0])} under Quran when you are online.</p>` : `${v ? '' : `<h4>${esc(SURAHS[s - 1][0])}</h4>` + words(BASMALA)}${(v ? [q[v - 1]] : q).map(words).join('')}`; };
+  openDlg(`<div class="sheet"><header><h2 id="dlgt">${m ? 'Morning' : 'Evening'} adhkar</h2>${icb('x', 'Close', 'close')}</header>
+    <p>Adhkar means remembrance: short words and verses you say to remember Allah, thank Him and ask for His protection. They are recommended, not required.</p>
+    <dl class="adk"><dt>When</dt><dd>${m ? 'After Fajr, best before sunrise. Later in the morning is fine if you missed it.' : 'After Asr, best before sunset. Later in the evening is fine if you missed it.'}</dd><dt>How</dt><dd>Sit anywhere, or say them on the way somewhere. You don’t need wudu. Read each one softly from the screen and tap to count.</dd><dt>How long</dt><dd>About 10 minutes. To start small, do only the first two.</dd></dl>
+    ${adList(w).map((a, i) => `<article class="wd"><h3>${i + 1}. ${esc(!m && a.te || a.t)}</h3><p class="soft">${a.n === 1 ? 'Once' : a.n + ' times'}. ${esc(a.w || '')}</p>${a.q ? a.q.map(surah).join('') : words(!m && a.e || a.m)}${adBtn(a, i)}</article>`).join('')}
+    <p class="hint">This is a short set for beginners. The words are from Hisn al-Muslim (Fortress of the Muslim), which has more. On your period you can still say the remembrances. Schools differ on reciting Quran verses then, so follow what you were taught.</p>
+    <footer>${btn('Mark as done', 'addone', {}, 'main')}</footer></div>`);
+}
+
 // ---------- Settings ----------
 function deenDlg() {
   const s = deen(), r = ramFor(today()), j = s.adj || {};
@@ -156,6 +173,9 @@ function near(lat, lon) { const c = CITIES.map(c => [c[0], Math.hypot(c[1] - lat
 const DEENACTS = {
   pray: o => setPray(o.d, { p: { [o.k]: !prayDoc(o.d).p?.[o.k] } }),
   pextra: o => setPray(o.d, { x: { [o.e]: !prayDoc(o.d).x?.[o.e] } }),
+  adhkar: adhkarDlg,
+  adtap: (o, el) => { const i = +o.i, l = adList(AD.w), a = l[i], n = AD.n[i] || 0; if (n >= a.n) return; AD.n[i] = n + 1; el.outerHTML = adBtn(a, i); if (n + 1 >= a.n) $(`[data-a=adtap][data-i="${i}"]`).focus({ preventScroll: true }); if (l.every((a, j) => (AD.n[j] || 0) >= a.n) && !prayDoc(AD.d).x?.[AD.e]) { setPray(AD.d, { x: { [AD.e]: true } }); toast('All done. It is ticked off for you.'); } },
+  addone: () => { setPray(AD.d, { x: { [AD.e]: true } }); closeDlg(); },
   ppause: o => { const off = !paused(o.d); setPray(o.d, { off }); if (inRam(o.d) && dayFast(o.d) === off) { setFast(o.d, !off); toast(off ? 'Paused, and marked as not fasting.' : 'Prayers resumed, and marked as fasting.'); } },
   pfast: o => setFast(o.d, o.v === '1'),
   pmade: o => up('deen', 'deen', { mk: { [o.f]: +o.v } }),
