@@ -177,7 +177,7 @@ dialog{border:0;padding:0;background:var(--card);color:var(--ink);border-radius:
 .sts{display:block}.stp .fig small{font:400 15px var(--sans,inherit);color:var(--soft)}.sbars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:16px}.sbars button{display:grid;gap:4px;justify-items:center;padding:0}.sbars span{display:flex;align-items:flex-end;width:100%;max-width:34px;height:72px;border-radius:7px;background:var(--in);overflow:hidden}.sbars i{display:block;width:100%;background:var(--sky);border-radius:7px 7px 0 0}.sbars i.on{background:var(--blue)}.sbars small{font-size:12.5px}.stepf{display:flex;gap:8px;align-items:flex-end}.stepf .fld{flex:1}
 
 /* To-do list */
-.hrt{font-style:normal;font-size:.95em}.tdl .row{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y}.tdl .lift{position:relative;z-index:5;background:var(--tblue);border-radius:12px;border-color:transparent;box-shadow:0 8px 22px #2f0f1833;cursor:grabbing}.tdh{margin:8px 0 0;font-size:13px}
+.hrt{font-style:normal;font-size:.95em}.tdl .row{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y}.tdl .lift{position:relative;z-index:5;background:var(--tblue);border-radius:12px;border-color:transparent;box-shadow:0 8px 22px #2f0f1833;cursor:grabbing}.tdl .row{gap:4px}.tdl .row .t{margin-left:6px}.tdnext{margin:4px 0 0 -14px}.tdh{margin:8px 0 0;font-size:13px}
 .todo .chips{margin-bottom:8px}.tdold{margin:4px 0 10px}.tdold p{margin:0}.tdold div{display:flex;gap:6px;margin-top:8px}.tdno{margin:10px 0}.todo .quick{margin-top:12px}.todo .row .t{overflow-wrap:anywhere}
 
 /* Projects & notes */

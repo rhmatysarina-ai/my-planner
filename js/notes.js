@@ -44,8 +44,14 @@ function journalPage() {
     <textarea id="jt-${d}" class="nb" data-jr="${d}" placeholder="${PROMPTS[days('2024-01-01', d) % PROMPTS.length]}" aria-label="Journal for ${long(d)}">\n${esc(j.x)}</textarea><footer><span class="soft">${j.ed ? `Last written ${stamp(j.ed)}. ` : ''}Saves as you type.</span>${j.id ? icb('trash', 'Delete this entry', 'remove', { id: j.id }) : ''}</footer></section>
     <section class="card"><header><h2>Earlier days</h2><span class="soft">${m} this month</span></header>${l.length > 1 || q ? `<input id="jq" type="search" placeholder="Search your journal" aria-label="Search your journal" value="${esc(S.ui.jq || '')}">` : ''}${more.map(x => { const k = fmt(x.d, { month: 'long', year: 'numeric' }), h = k !== mon ? `<h3 class="jm">${k}</h3>` : ''; mon = k; return h + `<button type="button" class="ni jr" data-a="jgo" data-d="${x.d}"><span class="jd"><b>${D(x.d).getDate()}</b><small>${WD[wd(x.d)]}</small></span><span class="t">${esc(lines(x).join(' ').slice(0, 110) || 'No words, just a mood.')}</span>${pill(x.mo)}</button>`; }).join('') || `<p class="soft">${q ? 'Nothing found.' : 'Days you write show up here.'}</p>`}${f.length > more.length ? btn('Show all', 'jall', {}, 'ghost') : ''}</section></div>`;
 }
+const tdShift = (l, d) => {
+  const old = l.map(t => [t.id, { d: t.d, o: t.o ?? null }]), last = Math.max(Date.now(), ...todoOn(d).map(t => t.o ?? t.at ?? 0));
+  l.forEach((t, i) => patch(t.id, { d, o: last + 1 + i })); toast(`${l.length === 1 ? 'Moved' : `${l.length} moved`} to ${d === today() ? 'today' : 'tomorrow'}.`, 'Undo', () => old.forEach(([id, f]) => patch(id, f)));
+};
 const NOTEACTS = {
   tdday: o => { S.ui.tdd = o.v; render(); },
+  tdgo: o => { const t = get(o.id); if (t) tdShift([t], t.d === today() ? plus(today(), 1) : today()); },
+  tdall: () => tdShift(todoOn(today()).filter(t => !t.done), plus(today(), 1)),
   tdmove: () => { const l = leftOver(); l.forEach(t => patch(t.id, { d: today(), o: null })); toast('Moved to today.'); },
   tdleave: () => { leftOver().forEach(t => patch(t.id, { lo: 1 })); toast('Left on their own day. You can still find them in your Plan.'); },
   note: o => { S.ui.note = o.id; render(); scrollTo(0, 0); },
@@ -81,7 +87,7 @@ function gMove() {
 }
 function gScroll() { if (!G?.on) return; const s = G.y < 90 ? -7 : G.y > innerHeight - 130 ? 7 : 0; if (s) { scrollBy(0, s); gMove(); } G.f = requestAnimationFrame(gScroll); }
 document.addEventListener('pointerdown', e => {
-  gCancel(); const r = gRow(e.target); if (!r || e.button || e.target.closest('.ck, [data-a=remove]') || r.parentNode.children.length < 2) return;
+  gCancel(); const r = gRow(e.target); if (!r || e.button || e.target.closest('.ck, [data-a=remove], [data-a=tdgo]') || r.parentNode.children.length < 2) return;
   G = { r, id: e.pointerId, x: e.clientX, y: e.clientY, dy: e.clientY - r.getBoundingClientRect().top };
   G.w = setTimeout(() => { if (!G) return; if (!r.isConnected) return gCancel(); G.on = 1; G.dy = G.y - r.getBoundingClientRect().top; r.classList.add('lift'); navigator.vibrate?.(12); gMove(); gScroll(); }, 380);
 });
