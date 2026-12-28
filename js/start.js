@@ -1,6 +1,6 @@
 // Actions, forms, events and start-up.
 const ACTS = {
-  ...FOODACTS, ...CALACTS, ...LISTACTS, ...TRAINACTS, ...CHALACTS, ...DEENACTS, ...NOTEACTS, ...BODYACTS,
+  ...STEPACTS, ...FOODACTS, ...CALACTS, ...LISTACTS, ...TRAINACTS, ...CHALACTS, ...DEENACTS, ...NOTEACTS, ...BODYACTS,
   close: closeDlg,
   menu: () => document.body.classList.toggle('menu'),
   goto: o => { closeIf(); location.hash = HASH[o.p] || o.p; },
@@ -11,7 +11,7 @@ const ACTS = {
   watering: () => form('watering', 'settings'),
   remove: o => { closeIf(); if (S.ui.note === o.id) S.ui.note = ''; del(o.id); },
   flip: o => { const [p, k] = o.p.split('.'), x = get(o.id); patch(o.id, k ? { [p]: { [k]: !x[p]?.[k] } } : { [p]: !x[p] }); },
-  habit: o => { const h = get(o.id); if (h.au === 'pray' && !h.done?.[o.d]) return toast('This ticks itself when all five prayers are done.', 'Prayers', () => ACTS.goto({ p: 'deen' })); patch(o.id, { done: { [o.d]: !h.done?.[o.d] } }); },
+  habit: o => { const h = get(o.id); if (h.au === 'steps' && !h.done?.[o.d]) return stepDlg(o.d); if (h.au === 'pray' && !h.done?.[o.d]) return toast('This ticks itself when all five prayers are done.', 'Prayers', () => ACTS.goto({ p: 'deen' })); patch(o.id, { done: { [o.d]: !h.done?.[o.d] } }); },
   step: o => { const x = get(o.id); patch(o.id, { [o.key]: x[o.key].map((s, i) => i === +o.i ? { ...s, done: !s.done } : s) }); },
   rstep: o => { const r = get(o.id), t = ticked(r), k = period(r); patch(o.id, { log: { [k]: t.includes(o.s) ? t.filter(s => s !== o.s) : [...t, o.s] } }); },
   move: o => patch(o.id, { d: o.d }),
@@ -43,7 +43,7 @@ async function saveFile(name, docs) {
 }
 const closeIf = () => { if ($('#dlg').open) closeDlg(); };
 const SUBMIT = {
-  ...TRAINSUBMIT, ...CHALSUBMIT, ...DEENSUBMIT,
+  ...STEPSUBMIT, ...TRAINSUBMIT, ...CHALSUBMIT, ...DEENSUBMIT,
   save: saveForm,
   pnote: (o, t) => put({ k: 'note', t: '', x: t, g: '', pj: o.id, ed: Date.now() }),
   thought: (o, t) => { put({ k: 'thought', t }); toast('Kept. Sort it from Home or Notes.'); },
@@ -82,7 +82,7 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', e => {
   const el = e.target.closest('[data-f]'); if (!el) return; e.preventDefault();
   const k = el.dataset.f, i = el.elements.t, t = (i?.value || '').trim();
-  if (!['save', 'setup', 'list', 'phases', 'tnew', 'chal', 'ram', 'deenset'].includes(k) && !t) return;
+  if (!['save', 'setup', 'list', 'phases', 'tnew', 'chal', 'ram', 'deenset', 'stepset', 'stepday'].includes(k) && !t) return;
   if (el.classList.contains('quick') || el.id === 'catch') i.value = i._v0 = '';
   SUBMIT[k]({ ...el.dataset }, k === 'save' ? null : t, el);
 });

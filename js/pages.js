@@ -29,7 +29,7 @@ const welcome = () => `<section class="welcome"><div class="art">${scene('mounta
   <div class="acts"><button class="b main">Start my planner</button>${btn('Look around with examples first', 'demo')}</div></form></section>`;
 
 // ---------- Shared data views ----------
-const habitOn = (h, d) => !!h.done?.[d] || h.au === 'pray' && prayed(d) === 5;
+const habitOn = (h, d) => !!h.done?.[d] || h.au === 'pray' && prayed(d) === 5 || h.au === 'steps' && stepHit(d);
 const streak = h => { let n = 0, d = today(); if (!habitOn(h, d)) d = plus(d, -1); while (habitOn(h, d)) { n++; d = plus(d, -1); } return n; };
 const period = (r, d = today()) => r.w === 'week' ? monday(d) : r.w === 'month' ? d.slice(0, 7) : d;
 const ticked = (r, d) => r.log?.[period(r, d)] || [];
@@ -46,7 +46,7 @@ function home() {
   const w = num(get(dayId(d))?.water);
   return title(`Good ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}${c.name ? ', ' + esc(c.name) : ''}`, long(d)) + `
   <div class="grid home"><section class="hero today"><header><h2>Today</h2>${btn('Open plan', 'goto', { p: 'plan' }, 'ghost')}</header>${prayLine()}<div class="tl">${pl.length ? pl.slice(0, 8).map(x => `<div class="ev ${color(x.c)} ${x.done ? 'done' : ''}"><time>${esc(x.s || 'Any')}</time>${x.rt ? `<a class="t" href="#routines">${esc(x.t)}</a>` : `<button type="button" class="t" data-a="edit" data-id="${esc(x.id)}">${esc(x.t)}</button>${ck(x.done, x.t, 'flip', { id: x.id, p: 'done' })}`}</div>`).join('') : '<p>Nothing planned yet.</p>'}</div>${quick('task', 'Add something for today', { d })}</section>
-  ${card(ch ? `${esc(ch.t)} <small>${esc(chLabel(ch))}</small>` : 'Habits', hb.length ? hb.map(x => `<div class="row ${habitOn(x, d) ? 'done2' : ''}">${ck(habitOn(x, d), hName(x, d), 'habit', { id: x.id, d })}<span class="t">${esc(hName(x, d))}</span><span class="wk">${week(d).map(y => `<i class="${habitOn(x, y) ? 'on' : ''}"></i>`).join('')}</span></div>`).join('') : empty('Pick one small thing to do most days.', newBtn('habit', 'New habit')), hb.length ? btn('Open', 'goto', { p: 'habits' }, 'ghost') : '')}
+  ${card(ch ? `${esc(ch.t)} <small>${esc(chLabel(ch))}</small>` : 'Habits', hb.length ? hb.map(x => `<div class="row ${habitOn(x, d) ? 'done2' : ''}">${ck(habitOn(x, d), hName(x, d), 'habit', { id: x.id, d })}<span class="t">${esc(hName(x, d))}${x.au === 'steps' ? `<small class="sts">${stepText(d)}</small>` : ''}</span><span class="wk">${week(d).map(y => `<i class="${habitOn(x, y) ? 'on' : ''}"></i>`).join('')}</span></div>`).join('') : empty('Pick one small thing to do most days.', newBtn('habit', 'New habit')), hb.length ? btn('Open', 'goto', { p: 'habits' }, 'ghost') : '')}
   ${card('Top priorities', (top.length ? top.map(x => row(x, 'task', x.done, 'done', x.d ? fmt(x.d, { weekday: 'long' }) : 'This week')).join('') : '<p class="soft">Three is plenty for a week.</p>') + quick('top', 'Add a priority'))}
   ${g ? `<a class="trip mini goal" href="#goals">${cover(g.cv)}<div><p class="fig">${progress(g)}%</p><span>${g.by ? 'by ' + esc(MONTHS[+g.by.slice(5, 7) - 1] || '') : 'so far'}</span><h2>${esc(g.t)}</h2></div></a>` : ''}
   ${card('Food today', `<div class="fh">${plate(t.kcal, c.kcal)}<div class="macs">${macros(t, c)}</div></div>${foodButtons(d)}<div class="wt"><span>${ic('drop')} ${w} of ${c.water} ml water</span>${btn('+ 250 ml', 'water', { d, n: Math.round(w / 250) + 1 })}</div>`, btn('Open', 'goto', { p: 'food' }, 'ghost'), 'foodcard')}
