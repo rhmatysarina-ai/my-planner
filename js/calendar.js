@@ -85,7 +85,7 @@ const SHORT = [['Open the <b>Shortcuts</b> app and tap <b>+</b>. Name it <b>Plan
   ['Below <b>End Repeat</b>, add <b>Combine Text</b>. It should combine <b>Repeat Results</b> with <b>New Lines</b>.'],
   ['Last, add <b>Copy to Clipboard</b>. Run it once and allow it to read your calendar.']];
 function openCal(text = '') {
-  C = { text }; const wk = week(S.ui.day || today()), wkd = all('task').filter(t => wk.includes(t.d) && !t.cal && !t.done);
+  C = { text }; const wk = week(S.ui.day || today()), wkd = all('task').filter(t => wk.includes(t.d) && !t.cal && !t.done && (t.s || !t.td));
   openDlg(`<div class="sheet">${calHead('Apple Calendar')}
     <section class="stack"><h3>Bring events in</h3><p class="soft">Run your Shortcut, come back here and paste.</p><div class="acts">${window.claude ? '' : btn('Paste from calendar', 'calpaste', {}, 'main')}${window.claude ? '' : '<a class="b" href="shortcuts://run-shortcut?name=Planner%20calendar">Run the Shortcut</a>'}</div>
     <label for="caltext">${window.claude ? 'Paste here' : 'Or press and hold here to paste'}</label><textarea id="caltext" rows="3">${esc(text)}</textarea><div id="calres" aria-live="polite"></div>
@@ -106,7 +106,7 @@ const CALACTS = {
     const { add, gone } = C.r, rm = $('#calgone')?.checked ? gone : [], made = add.map((v, i) => put({ k: 'task', ...v, c: palette().find(p => p.id === 'lilac')?.id || palette()[0].id, done: false, cal: calKey(v), at: Date.now() + i })); rm.forEach(t => del(t.id, 1)); closeDlg();
     toast([made.length && `Added ${plural(made.length, 'event')}`, rm.length && `removed ${rm.length}`].filter(Boolean).join(', ') + '.' || 'Nothing changed.', 'Undo', () => { made.forEach(t => del(t.id, 1)); rm.forEach(put); });
   },
-  calweek: () => { const wk = week(S.ui.day || today()); sendCal(all('task').filter(t => wk.includes(t.d) && !t.cal && !t.done).map(calEvent)); },
+  calweek: () => { const wk = week(S.ui.day || today()); sendCal(all('task').filter(t => wk.includes(t.d) && !t.cal && !t.done && (t.s || !t.td)).map(calEvent)); },
   calone: o => sendCal([calEvent(get(o.id))]),
   // From an open form: save it first, then offer the calendar file.
   calform: async (o, el) => { const f = el.form, r = F.kind === 'routine' || F.kind === 'habit', d = f.elements[F.kind === 'watering' ? 'wa' : r ? 's' : F.kind === 'trip' ? 'from' : 'd']; if (!f.reportValidity()) return; if (!d.value) { toast(r ? 'Pick a time first.' : 'Pick a day first.'); return d.focus(); } const id = await saveForm(f); if (id) setTimeout(() => sendCal(eventsOf(id)), 60); },

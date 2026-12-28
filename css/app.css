@@ -176,6 +176,9 @@ dialog{border:0;padding:0;background:var(--card);color:var(--ink);border-radius:
 /* Steps */
 .sts{display:block}.stp .fig small{font:400 15px var(--sans,inherit);color:var(--soft)}.sbars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:16px}.sbars button{display:grid;gap:4px;justify-items:center;padding:0}.sbars span{display:flex;align-items:flex-end;width:100%;max-width:34px;height:72px;border-radius:7px;background:var(--in);overflow:hidden}.sbars i{display:block;width:100%;background:var(--sky);border-radius:7px 7px 0 0}.sbars i.on{background:var(--blue)}.sbars small{font-size:12.5px}.stepf{display:flex;gap:8px;align-items:flex-end}.stepf .fld{flex:1}
 
+/* To-do list */
+.todo .chips{margin-bottom:8px}.tdold{margin:4px 0 10px}.tdold p{margin:0}.tdold div{display:flex;gap:6px;margin-top:8px}.tdno{margin:10px 0}.todo .quick{margin-top:12px}.todo .row .t{overflow-wrap:anywhere}
+
 /* Projects & notes */
 .nm{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:4px 0}.nm label{color:var(--soft);font-size:14px}.nm select{width:auto;max-width:60%;padding-block:6px}.nm .ng{flex:1;min-width:70px}.nl .chips{margin-bottom:10px}.ni .pill{margin-top:5px}
 .pjb{margin:-6px 0 6px -14px}.pjp{margin:-10px 0 10px}.pjx{margin-bottom:16px;white-space:pre-line}.nn{margin-top:10px}.quick+.ni{margin-top:12px}

@@ -45,6 +45,9 @@ function journalPage() {
     <section class="card"><header><h2>Earlier days</h2><span class="soft">${m} this month</span></header>${l.length > 1 || q ? `<input id="jq" type="search" placeholder="Search your journal" aria-label="Search your journal" value="${esc(S.ui.jq || '')}">` : ''}${more.map(x => { const k = fmt(x.d, { month: 'long', year: 'numeric' }), h = k !== mon ? `<h3 class="jm">${k}</h3>` : ''; mon = k; return h + `<button type="button" class="ni jr" data-a="jgo" data-d="${x.d}"><span class="jd"><b>${D(x.d).getDate()}</b><small>${WD[wd(x.d)]}</small></span><span class="t">${esc(lines(x).join(' ').slice(0, 110) || 'No words, just a mood.')}</span>${pill(x.mo)}</button>`; }).join('') || `<p class="soft">${q ? 'Nothing found.' : 'Days you write show up here.'}</p>`}${f.length > more.length ? btn('Show all', 'jall', {}, 'ghost') : ''}</section></div>`;
 }
 const NOTEACTS = {
+  tdday: o => { S.ui.tdd = o.v; render(); },
+  tdmove: () => { const l = leftOver(); l.forEach(t => patch(t.id, { d: today() })); toast('Moved to today.'); },
+  tdleave: () => { leftOver().forEach(t => patch(t.id, { lo: 1 })); toast('Left on their own day. You can still find them in your Plan.'); },
   note: o => { S.ui.note = o.id; render(); scrollTo(0, 0); },
   newnote: o => {
     const go = () => { const n = put({ k: 'note', t: '', x: '', g: '', pj: o.pj || (['-', undefined].includes(S.ui.np) ? '' : S.ui.np), ed: Date.now() }); S.ui.note = n.id; queueMicrotask(() => { scrollTo(0, 0); $('#nt-' + n.id)?.focus(); }); };

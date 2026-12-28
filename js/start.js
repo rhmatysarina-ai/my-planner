@@ -48,6 +48,7 @@ const SUBMIT = {
   pnote: (o, t) => put({ k: 'note', t: '', x: t, g: '', pj: o.id, ed: Date.now() }),
   thought: (o, t) => { put({ k: 'thought', t }); toast('Kept. Sort it from Home or Notes.'); },
   task: (o, t) => put({ k: 'task', t, d: o.d, done: false, c: 'blue' }),
+  todo: (o, t) => put({ k: 'task', t, d: o.d, td: 1, done: false, c: 'blue' }),
   top: (o, t) => put({ k: 'task', t, d: '', top: true, done: false, c: 'blue' }),
   step: (o, t) => patch(o.id, { [o.key]: [...(get(o.id)[o.key] || []), { t, done: false }] }),
   rstep: (o, t) => { const r = get(o.id); if (!r.steps.includes(t)) patch(o.id, { steps: [...r.steps, t] }); },
