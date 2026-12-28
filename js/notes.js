@@ -46,7 +46,7 @@ function journalPage() {
 }
 const NOTEACTS = {
   tdday: o => { S.ui.tdd = o.v; render(); },
-  tdmove: () => { const l = leftOver(); l.forEach(t => patch(t.id, { d: today() })); toast('Moved to today.'); },
+  tdmove: () => { const l = leftOver(); l.forEach(t => patch(t.id, { d: today(), o: null })); toast('Moved to today.'); },
   tdleave: () => { leftOver().forEach(t => patch(t.id, { lo: 1 })); toast('Left on their own day. You can still find them in your Plan.'); },
   note: o => { S.ui.note = o.id; render(); scrollTo(0, 0); },
   newnote: o => {
@@ -66,3 +66,31 @@ document.addEventListener('input', e => {
   else if (el.id === 'jq') { S.ui.jq = el.value; el._v0 = el.value; render(); }
 });
 Object.assign(PAGES, { projects: projectsPage, notes: notesPage, journal: journalPage });
+
+// ---------- Hold a to-do and drag it to another place ----------
+// A short hold starts the drag, so a normal swipe still scrolls the page and a tap still opens the to-do.
+let G = null, gEnd = 0;
+const gRow = el => el.closest?.('.tdl .row'), gId = r => r.querySelector('.t').dataset.id;
+const gCancel = () => { if (!G) return; clearTimeout(G.w); cancelAnimationFrame(G.f); G.r.classList.remove('lift'); G.r.style.transform = ''; G = null; };
+function gMove() {
+  if (!G?.on) return; const { r } = G, sib = [...r.parentNode.children], half = r.offsetHeight / 2;
+  r.style.transform = ''; let top = r.getBoundingClientRect().top; const want = G.y - G.dy;
+  for (let i = sib.indexOf(r) - 1; i >= 0 && want < sib[i].getBoundingClientRect().top + sib[i].offsetHeight / 2; i--) r.parentNode.insertBefore(r, sib[i]);
+  for (let i = sib.indexOf(r) + 1; i < sib.length && want + 2 * half > sib[i].getBoundingClientRect().top + sib[i].offsetHeight / 2; i++) r.parentNode.insertBefore(r, sib[i].nextSibling);
+  top = r.getBoundingClientRect().top; r.style.transform = `translateY(${want - top}px) scale(1.02)`;
+}
+function gScroll() { if (!G?.on) return; const s = G.y < 90 ? -7 : G.y > innerHeight - 130 ? 7 : 0; if (s) { scrollBy(0, s); gMove(); } G.f = requestAnimationFrame(gScroll); }
+document.addEventListener('pointerdown', e => {
+  gCancel(); const r = gRow(e.target); if (!r || e.button || e.target.closest('.ck, [data-a=remove]') || r.parentNode.children.length < 2) return;
+  G = { r, id: e.pointerId, x: e.clientX, y: e.clientY, dy: e.clientY - r.getBoundingClientRect().top };
+  G.w = setTimeout(() => { if (!G) return; if (!r.isConnected) return gCancel(); G.on = 1; G.dy = G.y - r.getBoundingClientRect().top; r.classList.add('lift'); navigator.vibrate?.(12); gMove(); gScroll(); }, 380);
+});
+document.addEventListener('pointermove', e => { if (!G || e.pointerId !== G.id) return; if (!G.on && Math.hypot(e.clientX - G.x, e.clientY - G.y) > 9) return gCancel(); G.y = e.clientY; gMove(); });
+document.addEventListener('touchmove', e => { if (G?.on) e.preventDefault(); }, { passive: false });
+document.addEventListener('contextmenu', e => { if (gRow(e.target)) e.preventDefault(); });
+document.addEventListener('pointercancel', () => { const on = G?.on; gCancel(); if (on) render(); });
+document.addEventListener('pointerup', e => {
+  if (!G || e.pointerId !== G.id) return; const { on, r } = G, ids = on && r.isConnected ? [...r.parentNode.children].map(gId) : []; gCancel(); if (!on) return;
+  gEnd = e.timeStamp; ids.forEach((id, i) => get(id) && get(id).o !== i && patch(id, { o: i })); render();
+});
+document.addEventListener('click', e => { if (gEnd && e.timeStamp - gEnd < 350 && e.target.closest?.('.tdl')) { e.preventDefault(); e.stopImmediatePropagation(); } gEnd = 0; }, true);

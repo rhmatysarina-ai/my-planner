@@ -42,13 +42,13 @@ const nextTrip = () => all('trip').filter(t => t.from && (t.to || t.from) >= tod
 
 // ---------- To-do list of the day ----------
 // To-dos are tasks with a day but no time, so each day has its own list and the Plan shows them too.
-const todoOn = d => all('task').filter(t => t.d === d && !t.s).sort(by(t => t.at || 0));
+const todoOn = d => all('task').filter(t => t.d === d && !t.s).sort(by(t => t.o ?? t.at ?? 0));       // o: the place it was dragged to
 const leftOver = () => all('task').filter(t => t.d && t.d < today() && t.d >= plus(today(), -14) && !t.s && !t.done && !t.lo && !t.cal).sort(by(t => t.d));
 function todoCard() {
   const now = today(), tm = S.ui.tdd === now, d = tm ? plus(now, 1) : now, l = todoOn(d), n = l.filter(t => t.done).length, old = tm ? [] : leftOver();
-  return card(`To-do list <small>${fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}</small>`, `<div class="chips" role="group" aria-label="Which day">${[['', 'Today', todoOn(now)], [now, 'Tomorrow', todoOn(plus(now, 1))]].map(([v, t, x]) => `<button type="button" class="chip" aria-pressed="${tm === !!v}" data-a="tdday" data-v="${v}">${t}${x.length ? ` <small>${x.filter(y => !y.done).length}</small>` : ''}</button>`).join('')}</div>
+  return card(`To-do list <i class="hrt" aria-hidden="true">💗</i> <small>${fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}</small>`, `<div class="chips" role="group" aria-label="Which day">${[['', 'Today', todoOn(now)], [now, 'Tomorrow', todoOn(plus(now, 1))]].map(([v, t, x]) => `<button type="button" class="chip" aria-pressed="${tm === !!v}" data-a="tdday" data-v="${v}">${t}${x.length ? ` <small>${x.filter(y => !y.done).length}</small>` : ''}</button>`).join('')}</div>
     ${old.length ? `<div class="hint tdold"><p><b>${old.length} not finished from before</b><br>${old.slice(0, 3).map(t => esc(t.t)).join(', ')}${old.length > 3 ? ` and ${old.length - 3} more` : ''}</p><div>${btn('Move to today', 'tdmove')}${btn('Leave', 'tdleave', {}, 'ghost')}</div></div>` : ''}
-    ${l.map(t => row(t, 'task', t.done, 'done', '', icb('x', 'Delete ' + t.t, 'remove', { id: t.id }))).join('') || `<p class="soft tdno">${tm ? 'Plan ahead: what do you want to do tomorrow?' : 'A fresh list. What do you want to do today?'}</p>`}${quick('todo', tm ? 'Add for tomorrow' : 'Add a to-do', { d })}`, l.length ? `<span class="soft">${n} of ${l.length} done</span>` : '', 'todo');
+    ${l.length ? `<div class="tdl">${l.map(t => row(t, 'task', t.done, 'done', '', icb('x', 'Delete ' + t.t, 'remove', { id: t.id }))).join('')}</div>${l.length > 1 ? '<p class="soft tdh">Hold a to-do and drag it to change the order.</p>' : ''}` : `<p class="soft tdno">${tm ? 'Plan ahead: what do you want to do tomorrow?' : 'A fresh list. What do you want to do today?'}</p>`}${quick('todo', tm ? 'Add for tomorrow' : 'Add a to-do', { d })}`, l.length ? `<span class="soft">${n} of ${l.length} done</span>` : '', 'todo');
 }
 
 // ---------- Home ----------
