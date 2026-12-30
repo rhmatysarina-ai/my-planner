@@ -83,7 +83,7 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', e => {
   const el = e.target.closest('[data-f]'); if (!el) return; e.preventDefault();
   const k = el.dataset.f, i = el.elements.t, t = (i?.value || '').trim();
-  if (!['save', 'setup', 'list', 'phases', 'tnew', 'chal', 'ram', 'deenset', 'stepset', 'stepday'].includes(k) && !t) return;
+  if (!['save', 'setup', 'list', 'phases', 'tnew', 'teach', 'chal', 'ram', 'deenset', 'stepset', 'stepday'].includes(k) && !t) return;
   if (el.classList.contains('quick') || el.id === 'catch') i.value = i._v0 = '';
   SUBMIT[k]({ ...el.dataset }, k === 'save' ? null : t, el);
 });

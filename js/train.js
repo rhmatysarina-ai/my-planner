@@ -93,7 +93,7 @@ function trainPage() {
   if (!T()) return title('Training', 'Your plan, what you did, and how it adds up.') + empty('Load your private setup file, or build a plan from scratch.', `<div class="acts">${setupFile('main')}${btn('Start with an empty plan', 'tblank')}</div>`);
   const ph = phaseOn(d), now = phaseOn(today()), wk = week(d);
   const ended = now?.auto ? card('Your plan has ended', `<p>What would you like next? Until you choose, you see the workouts from ${esc(phases()[0].n)} and your food target stays as it is.</p><div class="acts">${btn('Choose what’s next', 'tnext', {}, 'main')}</div>`) : '';
-  const head = title('Training', ph ? esc(ph.n) + (ph.to ? `, until ${fmt(ph.to, { day: 'numeric', month: 'long' })}` : '') : `Your plan starts on ${long(phases()[0].from)}.`, btn(ic('prefs') + 'Phases and dates', 'tphases')) + `<div class="tmsg">${ended}</div>` + `<div class="bar2">${v === 'prog' ? '<span></span>' : pager(v === 'day' ? (d === today() ? 'Today' : fmt(d, { weekday: 'long', day: 'numeric', month: 'short' })) : range(wk[0], wk[6]), 'tmove', v === 'day' ? d === today() : wk.includes(today()))}${chips([['day', 'Day'], ['week', 'Week'], ['prog', 'Progress']], v, 'tview')}</div>`;
+  const head = title('Training', ph ? esc(ph.n) + (ph.to ? `, until ${fmt(ph.to, { day: 'numeric', month: 'long' })}` : '') : `Your plan starts on ${long(phases()[0].from)}.`, `<div class="acts">${btn(ic('swap') + 'Swap everywhere', 'teach')}${btn(ic('prefs') + 'Phases and dates', 'tphases')}</div>`) + `<div class="tmsg">${ended}</div>` + `<div class="bar2">${v === 'prog' ? '<span></span>' : pager(v === 'day' ? (d === today() ? 'Today' : fmt(d, { weekday: 'long', day: 'numeric', month: 'short' })) : range(wk[0], wk[6]), 'tmove', v === 'day' ? d === today() : wk.includes(today()))}${chips([['day', 'Day'], ['week', 'Week'], ['prog', 'Progress']], v, 'tview')}</div>`;
   return head + (v === 'day' ? trainDay(d, ph) : v === 'week' ? trainWeek(wk) : trainProgress());
 }
 const fasting = d => { const p = phaseOn(d); return !!p?.fast && T().fast?.[d] !== false; };
@@ -221,6 +221,33 @@ function saveDay(scope) {
 }
 const swapIn = (x, to) => q => ({ ...q, ex: q.ex.map(e => e.x === x ? { ...e, x: to, w: null } : e) });
 
+// ---------- Swap an exercise in the whole plan ----------
+const swapFrom = w => closed(logOf(today())) && wd(today()) === w ? plus(today(), 1) : today();
+// One day with x replaced by to ('' takes it out). A new exercise starts without a weight; a day named after the old one is renamed.
+function swapDay(q, x, to) {
+  if (!q.ex.some(e => e.x === x)) return q;
+  const a = exOf(x).t, b = to && exOf(to).t, i = q.t.toLowerCase().indexOf(a.toLowerCase()), ex = !to || q.ex.some(e => e.x === to) ? q.ex.filter(e => e.x !== x) : q.ex.map(e => e.x === x ? { ...e, x: to, w: null } : e);
+  return { ...q, ex, t: b && i >= 0 ? (s => s[0].toUpperCase() + s.slice(1))(q.t.slice(0, i) + b + q.t.slice(i + a.length)) : q.t };
+}
+// Every weekday of every phase, from today on. Older versions of a day stay, so earlier weeks still show what was planned then.
+function swapAll(x, to) {
+  const t = T(), go = q => swapDay(copy(q), x, to), over = {};
+  const list = phases().map(p => ({ ...copy(p), ...(p.walk?.x === x && to ? { walk: { ...p.walk, x: to } } : {}), days: Object.fromEntries(Object.entries(p.days || {}).map(([w, l]) => {
+    const from = swapFrom(+w), old = l.filter(v => v.from < from), at = l.find(v => v.from === from), cur = at || old.at(-1), has = cur?.day.ex.some(e => e.x === x);
+    return [w, [...old, ...(at || has ? [{ from, day: go(cur.day) }] : []), ...l.filter(v => v.from > from).map(v => ({ ...v, day: go(v.day) }))]];
+  })) }));
+  for (const [d, q] of Object.entries(t.over || {})) if (q && d >= today() && !closed(logOf(d)) && q.ex.some(e => e.x === x)) over[d] = go(q);
+  return { phases: list, over };
+}
+const planned = () => { const s = new Set(); for (const p of phases()) { for (const [w, l] of Object.entries(p.days || {})) { const f = swapFrom(+w); for (const v of [l.filter(v => v.from <= f).at(-1), ...l.filter(v => v.from > f)]) v?.day.ex.forEach(e => s.add(e.x)); } } for (const [d, q] of Object.entries(T().over || {})) if (q && d >= today()) q.ex.forEach(e => s.add(e.x)); return [...s].map(id => ({ ...exOf(id), id })).filter(x => x.k).sort(by(x => x.t.toLowerCase())); };
+const usedOn = x => WD.filter((_, w) => phases().some(p => { const l = p.days?.[w] || [], f = swapFrom(w); return [l.filter(v => v.from <= f).at(-1), ...l.filter(v => v.from > f)].some(v => v?.day.ex.some(e => e.x === x)); }));
+function eachDlg(x = '', to = '') {
+  const l = planned(), o = l.find(q => q.id === x), c = o?.ty === 'cardio', r = o ? all('exer').filter(q => q.id !== x && (q.ty === 'cardio') === c && (q.ty === 'time') === (o.ty === 'time')).sort(by(q => (q.m === o.m ? '0' : '1') + q.t.toLowerCase())) : [], days = o ? usedOn(x) : [];
+  openDlg(`<form class="sheet" data-f="teach"><header><h2 id="dlgt">Swap everywhere</h2>${icb('x', 'Close', 'close')}</header><p class="soft">Changes your whole plan from today on. Finished workouts stay as they are.</p>
+    <div class="fld"><label for="ea">Take out</label><select id="ea" name="x" data-c="teach">${opts([['', 'Choose an exercise'], ...l.map(q => [q.id, q.t])], x)}</select></div>
+    ${o ? `<div class="fld"><label for="eb">Put in</label><select id="eb" name="to">${opts([...r.map(q => [q.id, `${q.t} (${q.m})`]), ['', 'Nothing, just take it out']], to || r[0]?.id || '')}</select></div><p class="hint">${days.length ? `Now on ${days.join(', ')}. ` : ''}${c ? 'The minutes stay the same.' : 'Sets, reps and rest stay the same. You choose the weight.'}</p>` : ''}<footer><button class="b main" ${o ? '' : 'disabled'}>Swap from today on</button></footer></form>`);
+}
+
 // ---------- Phases ----------
 function phaseDlg() {
   const l = phases();
@@ -283,10 +310,14 @@ const TRAINACTS = {
   tother: o => { Object.assign(TD, { step: 'other', i: +o.i }); drawDay(); },
   tto: o => { TD.moves.push({ e: TD.day.ex.splice(TD.i, 1)[0], to: o.to }); TD.step = 'edit'; drawDay(); },
   tuse: o => useEx(o.x), tback: () => { Object.assign(TD, { step: 'edit', swap: null, q: '' }); drawDay(); },
-  tsave: o => saveDay(o.v), tphases: phaseDlg, tnext: nextDlg,
+  tsave: o => saveDay(o.v), teach: () => eachDlg(), tphases: phaseDlg, tnext: nextDlg,
 };
 const setOf = (e, w, r, ef) => ({ ...(e.ty === 'w' ? { w: clamp(num(w), 0, 600) } : {}), r: clamp(Math.round(num(r) * 10) / 10, 0, 600), e: ef === '' ? null : clamp(Math.round(num(ef)), 1, 10) });
 const TRAINSUBMIT = {
+  teach: (o, t, el) => {
+    const fd = new FormData(el), x = fd.get('x'), to = fd.get('to') || ''; if (!x) return; const was = { phases: copy(phases()), over: {} }, f = swapAll(x, to); for (const d of Object.keys(f.over)) was.over[d] = copy(T().over[d]);
+    patch('training', f); syncLog(today()); closeDlg(); toast(to ? `${exOf(to).t} replaces ${exOf(x).t} from today on.` : `${exOf(x).t} is out of your plan.`, 'Undo', () => { patch('training', was); syncLog(today()); });
+  },
   texer: (o, t, el) => { const fd = new FormData(el), x = put({ k: 'exer', t, m: fd.get('ty') === 'cardio' ? 'Cardio' : fd.get('m'), ty: fd.get('ty'), side: fd.get('side'), inc: num(fd.get('inc')) || 2.5 }); useEx(x.id); },
   phases: (o, t, el) => {
     const fd = new FormData(el), l = copy(phases()).map((p, i) => ({ ...p, n: String(fd.get('n' + i)).trim() || p.n, from: fd.get('f' + i), def: deficit(fd.get('d' + i)) }));
@@ -301,6 +332,7 @@ const TRAINSUBMIT = {
   },
 };
 const TRAINCHANGE = {
+  teach: el => eachDlg(el.value),
   rammode: el => { const i = el.nextElementSibling; i.hidden = el.value !== 'other'; if (!i.hidden) i.focus(); },
   tset: el => { const o = el.dataset, l = logOf(o.d), e = l?.ex.find(q => q.x === o.x), s = e?.sets?.[+o.j]; if (!s) return; const v = el.value.trim(); if (v === '' && o.f !== 'e') { el.value = s[o.f]; return; } const ex = copy(l.ex), q = ex.find(z => z.x === o.x), n = { ...s, [o.f]: v }; q.sets[+o.j] = setOf(q, n.w, n.r, n.e ?? ''); patch(l.id, { ex }); },
   tpain: el => patch(openLog(el.dataset.d).id, { pain: el.value === '' ? null : +el.value }),
