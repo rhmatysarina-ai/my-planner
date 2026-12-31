@@ -1,10 +1,10 @@
 // Actions, forms, events and start-up.
 const ACTS = {
-  ...STEPACTS, ...FOODACTS, ...CALACTS, ...LISTACTS, ...TRAINACTS, ...CHALACTS, ...DEENACTS, ...NOTEACTS, ...BODYACTS,
+  ...STEPACTS, ...YEARACTS, ...CALACTS, ...LISTACTS, ...TRAINACTS, ...CHALACTS, ...DEENACTS, ...NOTEACTS, ...BODYACTS,
   close: closeDlg,
   menu: () => document.body.classList.toggle('menu'),
   goto: o => { closeIf(); location.hash = HASH[o.p] || o.p; },
-  quickadd: () => openDlg(`<div class="sheet"><header><h2 id="dlgt">Add something</h2>${icb('x', 'Close', 'close')}</header>${foodButtons(today())}<div class="ways">${[['task', 'plan', 'Task'], ['txn', 'money', 'Spending'], ['shop', 'cart', 'Groceries'], ['habit', 'habits', 'Habit']].map(([k, i, l]) => `<button type="button" data-a="new" data-kind="${k}" data-d="${today()}" data-dir="out" data-l="Groceries">${ic(i)}<b>${l}</b></button>`).join('')}<button type="button" data-a="goto" data-p="train">${ic('train')}<b>Workout</b></button><button type="button" data-a="cnew">${ic('checkin')}<b>Check-in</b></button><button type="button" data-a="goto" data-p="journal">${ic('journal')}<b>Journal</b></button><button type="button" data-a="newnote">${ic('notes')}<b>Note</b></button></div></div>`),
+  quickadd: () => openDlg(`<div class="sheet"><header><h2 id="dlgt">Add something</h2>${icb('x', 'Close', 'close')}</header><div class="ways">${[['task', 'plan', 'Task'], ['txn', 'money', 'Spending'], ['shop', 'cart', 'Groceries'], ['habit', 'habits', 'Habit']].map(([k, i, l]) => `<button type="button" data-a="new" data-kind="${k}" data-d="${today()}" data-dir="out" data-l="Groceries">${ic(i)}<b>${l}</b></button>`).join('')}<button type="button" data-a="goto" data-p="train">${ic('train')}<b>Workout</b></button><button type="button" data-a="cnew">${ic('checkin')}<b>Check-in</b></button><button type="button" data-a="goto" data-p="journal">${ic('journal')}<b>Journal</b></button><button type="button" data-a="newnote">${ic('notes')}<b>Note</b></button></div></div>`),
   new: ({ kind, a, area, ...o }) => form(kind, null, area ? { ...o, a: area } : o),
   edit: o => { const x = get(o.id); if (x) form(x.k, o.id); },
   prefs: () => form('settings', 'settings'),
@@ -43,7 +43,7 @@ async function saveFile(name, docs) {
 }
 const closeIf = () => { if ($('#dlg').open) closeDlg(); };
 const SUBMIT = {
-  ...STEPSUBMIT, ...TRAINSUBMIT, ...CHALSUBMIT, ...DEENSUBMIT,
+  ...STEPSUBMIT, ...YEARSUBMIT, ...TRAINSUBMIT, ...CHALSUBMIT, ...DEENSUBMIT,
   save: saveForm,
   pnote: (o, t) => put({ k: 'note', t: '', x: t, g: '', pj: o.id, ed: Date.now() }),
   thought: (o, t) => { put({ k: 'thought', t }); toast('Kept. Sort it from Home or Notes.'); },
@@ -55,15 +55,11 @@ const SUBMIT = {
   chore: (o, t) => put({ k: 'chore', t, w: +o.w, r: '' }),
   job: (o, t) => put({ k: 'job', t, done: false }),
   shop: (o, t) => put({ k: 'shop', t, l: o.l, done: false }),
-  code: (o, t) => { const c = t.replace(/\D/g, ''); validCode(c) ? lookup(c) : toast('That number is not a complete barcode. Check the digits.'); },
-  describe: (o, t) => mealFromText(t),
   setup: (o, t, el) => { if (!S.sure) return toast('Still connecting. Try again in a moment.'); const fd = new FormData(el); put({ id: 'settings', k: 'settings', ...DEFAULTS, name: String(fd.get('name')).trim(), cur: fd.get('cur') }); if (fd.get('starter')) STARTER().forEach((x, i) => put({ ...x, at: Date.now() + i })); scrollTo(0, 0); },
 };
 const CHANGE = {
   ...TRAINCHANGE,
-  codeshot: el => codeFromPhoto(el.files[0]), foodshot: el => mealFromPhoto(el.files[0]), labelshot: el => productFromLabel(el.files[0]),
   pickhex: el => { $('#f-c').value = el.value; el.closest('.sws').outerHTML = swatches(el.value); },
-  meal: el => N.m = el.value,
   life: el => up('wheel', 'wheel', { a: { [el.dataset.l]: +el.value } }),
   coverfile: async el => {
     const box = $('#cvup'), f = el.files[0]; box.classList.add('busy');
@@ -78,7 +74,7 @@ const CHANGE = {
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (el) { ACTS[el.dataset.a]?.({ ...el.dataset }, el); return; }
   if (e.target.closest('#nav a')) document.body.classList.remove('menu');
-  if (e.target === $('#dlg') && !F && !E && !TD && !$('#co') && !$('[data-f=ram],[data-f=deenset]') && N?.step !== 'review') closeDlg();
+  if (e.target === $('#dlg') && !F && !E && !TD && !$('#co') && !$('[data-f=ram],[data-f=deenset]')) closeDlg();
 });
 document.addEventListener('submit', e => {
   const el = e.target.closest('[data-f]'); if (!el) return; e.preventDefault();
@@ -98,19 +94,17 @@ const later = (k, fn) => { clearTimeout(timers[k]?.t); timers[k] = { fn, t: setT
 const flush = () => { for (const k in timers) { clearTimeout(timers[k].t); timers[k].fn(); delete timers[k]; } };
 document.addEventListener('input', e => {
   const el = e.target, o = el.dataset;
-  if (o.n && o.k && el.closest('#its')) itemInput(el);
-  else if (o.e && E) E.rows[+o.i][o.e] = el.value;
+  if (o.e && E) E.rows[+o.i][o.e] = el.value;
   else if (o.tk && TD) dayInput(el);
   else if (el.id === 'tq' && TD) { TD.q = el.value; $('#tfound').innerHTML = exList(); if (!$('#tnewx').open) $('#f-t').value = el.value; }
-  else if (el.id === 'ffind') { N.q = el.value; $('#found').innerHTML = foundList(); }
   else if (el.id === 'caltext') { C.text = el.value; showCal(); }
   else if (el.id === 'nq') { S.ui.nq = el.value; el._v0 = el.value; render(); }
   else if (o.note) { const v = el.value; later(o.note + o.k, () => get(o.note) && patch(o.note, { [o.k]: v, ed: Date.now() })); }
   else if (o.reset) { const v = el.value, w = monday(today()); later('r' + o.reset, () => up('reset-' + w, 'reset', { w, [o.reset]: v })); }
   else if (o.c === 'life') el.nextElementSibling.textContent = el.value;
 });
-addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) { flush(); stopCam(); } });
-$('#dlg').addEventListener('close', () => { stopCam(); N?.ctl?.abort(); N = null; F = null; E = null; TD = null; SF = null; $('#dlg').innerHTML = ''; });
+addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+$('#dlg').addEventListener('close', () => { F = null; E = null; TD = null; SF = null; $('#dlg').innerHTML = ''; });
 document.addEventListener('dragstart', e => { const el = e.target.closest?.('[draggable][data-id]'); if (el) { e.dataTransfer.setData('text/plain', el.dataset.id); e.dataTransfer.effectAllowed = 'move'; } });
 document.addEventListener('dragover', e => { const z = e.target.closest?.('[data-drop]'); $$('.over').forEach(x => x !== z && x.classList.remove('over')); if (z) { e.preventDefault(); z.classList.add('over'); } });
 document.addEventListener('drop', e => { const z = e.target.closest?.('[data-drop]'); $$('.over').forEach(x => x.classList.remove('over')); if (z) { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (get(id)?.k === 'task') patch(id, { d: z.dataset.drop }); } });
@@ -122,13 +116,12 @@ let shown = today(); setInterval(() => { if (today() !== shown) { shown = today(
 
 // A new version reloads the page: put unsaved typing back.
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ ui: S.ui, list: E, demo: S.demo, drafts: [...fields($('#view')), ...fields($('#catch'))].filter(e => e.value !== (e._v0 ?? '')).map(e => [e.id, e.value]), form: F && { ...F, v: fields($('#dlg')).map(e => [e.id, e.value]).concat([['f-cv', $('#f-cv')?.value || '']]) }, food: N && N.step === 'review' ? { m: N.m, d: N.d, step: 'review', items: N.items, note: N.note, src: N.src, edit: N.edit, at0: N.at0, ph0: N.ph0 } : null }));
+hot?.snapshot?.(() => ({ ui: S.ui, list: E, demo: S.demo, drafts: [...fields($('#view')), ...fields($('#catch'))].filter(e => e.value !== (e._v0 ?? '')).map(e => [e.id, e.value]), form: F && { ...F, v: fields($('#dlg')).map(e => [e.id, e.value]).concat([['f-cv', $('#f-cv')?.value || '']]) } }));
 function bringBack(h) {
   if (!h?.ui) return; S.ui = h.ui; if (h.demo) ACTS.demo(), S.ui = h.ui; render();
   const go = () => { if (!S.demo && !get('settings') && !S.sure) return setTimeout(go, 200); setTimeout(() => {
     if (h.form && FORMS[h.form.kind]) { form(h.form.kind, h.form.id); h.form.v.forEach(([i, v]) => { const e = document.getElementById(i); if (e) e.value = v; }); }
     else if (h.list?.rows) { E = h.list; drawList(); }
-    else if (h.food?.items) { openFood('find', { m: h.food.m, d: h.food.d }); toReview(h.food.items, h.food); }
     h.drafts?.forEach(([i, v]) => { const e = document.getElementById(i); if (e) { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); } });
   }, 50); }; go();
 }

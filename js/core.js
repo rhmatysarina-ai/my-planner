@@ -32,7 +32,8 @@ const hm = m => p2(Math.floor(m / 60)) + ':' + p2(m % 60);
 const S = { docs: new Map(), mode: 'loading', sure: false, demo: false, ui: {} };
 const all = k => [...S.docs.values()].filter(x => x.k === k);
 const get = id => S.docs.get(id);
-const DEFAULTS = { name: '', cur: '€', kcal: 2000, p: 50, c: 260, f: 70, water: 2000 };
+const DEFAULTS = { name: '', cur: '€', water: 2000 };
+const yearNow = () => { const d = today(); return +d.slice(0, 4) + (d.slice(5, 7) === '12' ? 1 : 0); };       // from December it is about next year
 const cfg = () => ({ ...DEFAULTS, ...get('settings') });
 const cash = n => (n < 0 ? '−' : '') + cfg().cur + Math.abs(num(n)).toLocaleString('en-GB', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 

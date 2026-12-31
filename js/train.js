@@ -75,8 +75,6 @@ function suggestion(p, d) {
   if ((p.w != null && p.w >= to) || minKg(r[0].e) >= to || T().no?.[p.x] === src.l.d) return null;
   return { from, to, d: src.l.d };
 }
-// Rough energy use from standard activity values (MET). Shown as information, never added to food targets.
-const workKcal = l => l?.kg ? Math.round(sum(l.ex, e => { const s = doneSets(e), min = isCardio(e) ? sum(s, x => x.r) : s.length * (40 + (e.plan.r || 60)) / 60; return (e.met || (isCardio(e) ? 4 : 3.5)) * l.kg * min / 60; }) / 10) * 10 : 0;
 function stats(d) {
   const l = logOf(d), day = l ? l.plan : planFor(d) || REST(), ty = p => l?.ex.find(e => e.x === p.x)?.ty || exOf(p.x).ty;
   const o = { l, day, rest: day.rest, sets: 0, min: 0, ds: l ? sum(l.ex.filter(e => !isCardio(e)), e => doneSets(e).length) : 0, dm: l ? sum(l.ex.filter(isCardio), e => sum(doneSets(e), s => s.r)) : 0 };
@@ -92,7 +90,7 @@ function trainPage() {
   const v = S.ui.tv || 'day', d = S.ui.tday || today();
   if (!T()) return title('Training', 'Your plan, what you did, and how it adds up.') + empty('Load your private setup file, or build a plan from scratch.', `<div class="acts">${setupFile('main')}${btn('Start with an empty plan', 'tblank')}</div>`);
   const ph = phaseOn(d), now = phaseOn(today()), wk = week(d);
-  const ended = now?.auto ? card('Your plan has ended', `<p>What would you like next? Until you choose, you see the workouts from ${esc(phases()[0].n)} and your food target stays as it is.</p><div class="acts">${btn('Choose what’s next', 'tnext', {}, 'main')}</div>`) : '';
+  const ended = now?.auto ? card('Your plan has ended', `<p>What would you like next? Until you choose, you see the workouts from ${esc(phases()[0].n)}.</p><div class="acts">${btn('Choose what’s next', 'tnext', {}, 'main')}</div>`) : '';
   const head = title('Training', ph ? esc(ph.n) + (ph.to ? `, until ${fmt(ph.to, { day: 'numeric', month: 'long' })}` : '') : `Your plan starts on ${long(phases()[0].from)}.`, `<div class="acts">${btn(ic('swap') + 'Swap everywhere', 'teach')}${btn(ic('prefs') + 'Phases and dates', 'tphases')}</div>`) + `<div class="tmsg">${ended}</div>` + `<div class="bar2">${v === 'prog' ? '<span></span>' : pager(v === 'day' ? (d === today() ? 'Today' : fmt(d, { weekday: 'long', day: 'numeric', month: 'short' })) : range(wk[0], wk[6]), 'tmove', v === 'day' ? d === today() : wk.includes(today()))}${chips([['day', 'Day'], ['week', 'Week'], ['prog', 'Progress']], v, 'tview')}</div>`;
   return head + (v === 'day' ? trainDay(d, ph) : v === 'week' ? trainWeek(wk) : trainProgress());
 }
@@ -104,7 +102,7 @@ const fastBox = d => { if (!phaseOn(d)?.fast) return ''; const f = fasting(d), t
 
 function trainDay(d, ph) {
   if (!ph) return empty('Nothing is planned before your first phase.', btn('Go to the first day', 'tgo', { d: phases()[0].from }));
-  const s = stats(d), l = s.l, shut = closed(l), fix = S.ui.tfix === d, day = s.day, future = d > today(), can = !future && (!shut || fix), list = l ? l.ex : day.ex.map(logEx), kcal = workKcal(l);
+  const s = stats(d), l = s.l, shut = closed(l), fix = S.ui.tfix === d, day = s.day, future = d > today(), can = !future && (!shut || fix), list = l ? l.ex : day.ex.map(logEx);
   const tools = `<div class="acts">${shut && !fix ? btn(ic('edit') + 'Correct this workout', 'tfix', { d }, 'ghost') : ''}${btn(ic('edit') + 'Change the plan', 'tedit', { d })}${!shut && d >= today() ? btn(ic('swap') + 'Move this day', 'tmoveday', { d }) : ''}</div>`;
   return fastBox(d) + `<section class="card tday"><header><h2>${esc(day.t)}</h2>${pill(day.rest && !s.any ? 'Rest' : s.full ? 'Done' : shut ? 'Finished' : s.any ? 'In progress' : future ? 'Planned' : d < today() ? 'Not logged' : 'To do', s.full ? 'green' : s.any ? 'blue' : '')}</header>
     ${day.note ? `<p class="soft">${esc(day.note)}</p>` : ''}${s.sets ? bar(pct(s.ds, s.sets), '', `${s.ds} of ${s.sets} sets done`) : ''}<p class="soft">${[s.sets || s.ds ? `${s.ds} of ${s.sets} sets` : '', s.min || s.dm ? `${s.dm} of ${s.min} min cardio` : ''].filter(Boolean).join(' · ')}${T().over?.[d] && !l ? ' · changed for this day only' : ''}</p>${tools}</section>
@@ -112,8 +110,7 @@ function trainDay(d, ph) {
     <div class="exs">${list.map(e => exCard(e, d, can, shut)).join('') || (day.rest ? '' : empty('No exercises yet.', btn('Add exercises', 'tedit', { d }, 'main')))}</div>
     ${can && (list.length || l) ? card('How it went', `<div class="flds"><div class="fld"><label for="tp-${d}">${esc(painName())} (0 to 10)</label><select id="tp-${d}" data-c="tpain" data-d="${d}">${opts([['', 'Not filled in'], ...Array.from({ length: 11 }, (_, i) => [i, i === 0 ? '0, none' : i === 10 ? '10, worst' : i])], l?.pain)}</select></div><div class="fld wide"><label for="tn-${d}">Notes</label><textarea id="tn-${d}" rows="2" data-c="tnote" data-d="${d}">${esc(l?.note)}</textarea></div></div>
       ${num(l?.pain) >= 4 ? `<p class="hint">No weight increases are suggested while ${esc(painName().toLowerCase())} is 4 or more. If it stays or gets worse, have it looked at.</p>` : ''}<div class="acts">${btn(shut ? 'Done correcting' : 'Finish workout', shut ? 'tfix' : 'tfin', { d: shut ? '' : d }, 'main')}</div>`, '', 'tend')
-      : l ? card('How it went', `<p>${esc(painName())}: ${l.pain ?? 'not filled in'}</p>${l.note ? `<p>${esc(l.note)}</p>` : ''}`, '', 'tend') : ''}
-    ${kcal ? `<p class="hint">Workout energy: about ${r0(kcal)} kcal (estimate). It’s already part of your activity factor, so it isn’t added to your food target.</p>` : ''}`;
+      : l ? card('How it went', `<p>${esc(painName())}: ${l.pain ?? 'not filled in'}</p>${l.note ? `<p>${esc(l.note)}</p>` : ''}`, '', 'tend') : ''}`;
 }
 function exCard(e, d, can, shut) {
   const p = e.plan, r = past(e.x, d)[0], sg = !shut && d >= today() ? suggestion(p, d) : null, n = Math.max(isCardio(e) ? 1 : num(p.s) + num(e.extra), (e.sets || []).length), w = e.ty === 'w', alt = !shut && d >= today() && !doneSets(e).length ? (exOf(e.x).alt || []).filter(a => get(a) && !planFor(d).ex.some(q => q.x === a)) : [];
@@ -252,15 +249,14 @@ function eachDlg(x = '', to = '') {
 function phaseDlg() {
   const l = phases();
   openDlg(`<form class="sheet" data-f="phases"><header><h2 id="dlgt">Phases and dates</h2>${icb('x', 'Close', 'close')}</header><p class="soft">A phase runs until the next one starts. Workouts you logged never change.</p>
-    ${l.map((p, i) => `<div class="it"><div class="fld"><label for="pn-${i}">Name</label><input id="pn-${i}" name="n${i}" value="${esc(p.n)}" required></div><div class="flds"><div class="fld"><label for="pf-${i}">Starts</label><input type="date" id="pf-${i}" name="f${i}" value="${esc(p.from)}" required></div>${i === l.length - 1 ? `<div class="fld"><label for="pt-${i}">Last day</label><input type="date" id="pt-${i}" name="to" value="${esc(p.to || '')}"></div>` : `<div class="fld"><label>Last day</label><p class="ro">${fmt(plus(l[i + 1].from, -1))}</p></div>`}<div class="fld"><label for="pd-${i}">Calorie deficit a day</label><input id="pd-${i}" name="d${i}" inputmode="numeric" value="${esc(p.def ?? 0)}"></div></div></div>`).join('')}
+    ${l.map((p, i) => `<div class="it"><div class="fld"><label for="pn-${i}">Name</label><input id="pn-${i}" name="n${i}" value="${esc(p.n)}" required></div><div class="flds"><div class="fld"><label for="pf-${i}">Starts</label><input type="date" id="pf-${i}" name="f${i}" value="${esc(p.from)}" required></div>${i === l.length - 1 ? `<div class="fld"><label for="pt-${i}">Last day</label><input type="date" id="pt-${i}" name="to" value="${esc(p.to || '')}"></div>` : `<div class="fld"><label>Last day</label><p class="ro">${fmt(plus(l[i + 1].from, -1))}</p></div>`}</div></div>`).join('')}
     ${btn(ic('plus') + 'Add a phase', 'tnext', {}, 'ghost')}<footer><button class="b main">Save</button></footer></form>`);
 }
 function nextDlg() {
   const l = phases(), p = l.at(-1), v = phaseOn(today())?.auto ? phaseOn(today()) : null, from = v?.from || (p.to ? plus(p.to, 1) : plus(p.from > today() ? p.from : today(), 7));
   openDlg(`<form class="sheet" data-f="tnew"><header><h2 id="dlgt">Next phase</h2>${icb('x', 'Close', 'close')}</header><div class="flds"><div class="fld wide"><label for="xn">Name</label><input id="xn" name="n" value="Phase ${v ? l.filter(q => !q.auto).length + 1 : l.length + 1}" required></div><div class="fld"><label for="xf">Starts</label><input type="date" id="xf" name="from" value="${from}" required></div><div class="fld"><label for="xt">Last day, if it has one</label><input type="date" id="xt" name="to"></div>
-    <div class="fld"><label for="xb">Start with the workouts from</label><select id="xb" name="base">${opts([...l.filter(q => !q.auto).map(q => [q.id, q.n]), ['', 'Nothing, I’ll build it']], v?.base || l[0].id)}</select></div><div class="fld"><label for="xd">Calorie deficit a day</label><input id="xd" name="def" inputmode="numeric" value="${esc(p.def ?? 0)}"></div></div><p class="hint">A different deficit gives you a new food target to approve on the Nutrition page.</p><footer><button class="b main">Save this phase</button></footer></form>`);
+    <div class="fld"><label for="xb">Start with the workouts from</label><select id="xb" name="base">${opts([...l.filter(q => !q.auto).map(q => [q.id, q.n]), ['', 'Nothing, I’ll build it']], v?.base || l[0].id)}</select></div></div><footer><button class="b main">Save this phase</button></footer></form>`);
 }
-const deficit = v => clamp(Math.round(num(v)), 0, 600);
 
 // ---------- Setup file ----------
 let SF = null;
@@ -269,8 +265,8 @@ function openSetup(docs) {
   if (!t || !Array.isArray(t.phases) || !t.phases.length) return toast('That is not a setup file for this planner.');
   if (S.demo) return toast('Leave the examples first.'); if (!get('settings')) return toast('Set up your planner first, then load this file.');
   SF = { t, p, xs };
-  openDlg(`<div class="sheet"><header><h2 id="dlgt">Load your setup?</h2>${icb('x', 'Close', 'close')}</header>${t.phases.map(q => `<p><b>${esc(q.n)}</b>, ${fmt(q.from)} to ${q.to ? fmt(q.to) : 'open'}</p>`).join('')}<p>${plural(xs.length, 'exercise')}${p ? `, and a food target of <b>${r0(foodTarget(today(), p, t.phases).kcal)} kcal</b> (now ${r0(cfg().kcal)})` : ''}.</p>
-    ${T() ? '<p class="err">This replaces your current training plan, including your changes to it. Workouts, food and check-ins you logged stay.</p>' : '<p class="soft">Everything you already have in the planner stays.</p>'}<footer>${btn('Load it', 'tload', {}, 'main')}</footer></div>`);
+  openDlg(`<div class="sheet"><header><h2 id="dlgt">Load your setup?</h2>${icb('x', 'Close', 'close')}</header>${t.phases.map(q => `<p><b>${esc(q.n)}</b>, ${fmt(q.from)} to ${q.to ? fmt(q.to) : 'open'}</p>`).join('')}<p>${plural(xs.length, 'exercise')}.</p>
+    ${T() ? '<p class="err">This replaces your current training plan, including your changes to it. Workouts and check-ins you logged stay.</p>' : '<p class="soft">Everything you already have in the planner stays.</p>'}<footer>${btn('Load it', 'tload', {}, 'main')}</footer></div>`);
 }
 const TRAINACTS = {
   tview: o => { S.ui.tv = o.v; render(); },
@@ -279,7 +275,7 @@ const TRAINACTS = {
   tblank: () => put({ id: 'training', k: 'training', phases: [{ id: 'p1', n: 'Phase 1', from: today(), to: '', def: 0, days: {} }], over: {} }),
   tload: () => {
     const { t, p, xs } = SF; closeDlg(); xs.forEach(x => get(x.id) || put(x)); put({ ...t, fast: { ...T()?.fast, ...t.fast }, times: T()?.times || t.times || [] });
-    if (p) { const o = get('profile'); put({ ...p, hist: o?.hist, lp: o?.lp || p.lp, gp: o?.gp }); setGoal(foodTarget(today())); }
+    if (p) { const o = get('profile'); put({ ...p, hist: o?.hist, lp: o?.lp || p.lp, gp: o?.gp }); }
     S.ui.tv = 'day'; S.ui.tday = null; location.hash = 'training'; toast('Your plan is ready.');
   },
   tfast: o => patch('training', { fast: { [o.d]: o.v === '1' } }),
@@ -320,7 +316,7 @@ const TRAINSUBMIT = {
   },
   texer: (o, t, el) => { const fd = new FormData(el), x = put({ k: 'exer', t, m: fd.get('ty') === 'cardio' ? 'Cardio' : fd.get('m'), ty: fd.get('ty'), side: fd.get('side'), inc: num(fd.get('inc')) || 2.5 }); useEx(x.id); },
   phases: (o, t, el) => {
-    const fd = new FormData(el), l = copy(phases()).map((p, i) => ({ ...p, n: String(fd.get('n' + i)).trim() || p.n, from: fd.get('f' + i), def: deficit(fd.get('d' + i)) }));
+    const fd = new FormData(el), l = copy(phases()).map((p, i) => ({ ...p, n: String(fd.get('n' + i)).trim() || p.n, from: fd.get('f' + i) }));
     if (l.some((p, i) => i && p.from <= l[i - 1].from)) return toast('Each phase has to start after the one before it.');
     l.forEach((p, i) => p.to = i < l.length - 1 ? plus(l[i + 1].from, -1) : fd.get('to') || ''); if (l.at(-1).to && l.at(-1).to < l.at(-1).from) return toast('The last day is before the start.');
     patch('training', { phases: l }); closeDlg(); toast('Saved.');
@@ -328,7 +324,7 @@ const TRAINSUBMIT = {
   tnew: (o, t, el) => {
     const fd = new FormData(el), l = copy(phases()), old = l.at(-1)?.auto ? l.pop() : null, p = l.at(-1), from = fd.get('from'), to = fd.get('to');
     if (from <= p.from) return toast('It has to start after ' + p.n + ' starts.'); if (to && to < from) return toast('The last day is before the start.');
-    const base = fd.get('base'); p.to = plus(from, -1); patch('training', { phases: [...l, { id: uid(), n: String(fd.get('n')).trim(), from, to, base, def: deficit(fd.get('def')), days: old && base === old.base ? old.days : {} }] }); closeDlg(); toast('Saved.');
+    const base = fd.get('base'); p.to = plus(from, -1); patch('training', { phases: [...l, { id: uid(), n: String(fd.get('n')).trim(), from, to, base, days: old && base === old.base ? old.days : {} }] }); closeDlg(); toast('Saved.');
   },
 };
 const TRAINCHANGE = {

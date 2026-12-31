@@ -20,7 +20,7 @@ const FORMS = {
   shop: ['shopping item', [['t', 'Item', 'text', 1], ['l', 'List', 'select', ['Groceries', 'Home', 'Wishes']]]],
   contact: ['contact', [['t', 'Name', 'text', 1], ['r', 'Who they are', 'text'], ['ph', 'Phone', 'text']]],
   watering: ['water reminders', [['wa', 'First reminder', 'time', 1], ['wz', 'Last reminder', 'time', 1], ['wh', 'How often', 'select', [[1, 'Every hour'], [2, 'Every 2 hours'], [3, 'Every 3 hours'], [4, 'Every 4 hours']]]]],
-  settings: ['preferences', [['name', 'Your name', 'text'], ['cur', 'Currency sign', 'text'], ['kcal', 'Calories a day (kcal)', 'number'], ['p', 'Protein (g)', 'number'], ['c', 'Carbohydrate (g)', 'number'], ['f', 'Fat (g)', 'number'], ['water', 'Water (ml)', 'number']]],
+  settings: ['preferences', [['name', 'Your name', 'text'], ['cur', 'Currency sign', 'text'], ['water', 'Water a day (ml)', 'number']]],
 };
 let F = null; // open form {kind, id, vals}
 const opts = (list, v) => list.map(o => { const [a, b] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(a)}" ${String(a) === String(v ?? '') ? 'selected' : ''}>${esc(b)}</option>`; }).join('');
@@ -49,11 +49,10 @@ function field([n, label, type, o], v) {
 function openDlg(html) { const d = $('#dlg'); d.innerHTML = html; if (!d.open) d.showModal(); }
 function closeDlg() { $('#dlg').close(); }
 function form(kind, id, preset = {}) {
-  const [name, fs] = FORMS[kind], o = { ...(kind === 'settings' ? cfg() : kind === 'profile' ? { ...BASE, ...profile(), ...get('profile') } : kind === 'watering' ? { wa: '10:00', wz: '19:00', wh: 3, ...cfg() } : get(id)), ...preset };
+  const [name, fs] = FORMS[kind], o = { ...(kind === 'settings' ? cfg() : kind === 'watering' ? { wa: '10:00', wz: '19:00', wh: 3, ...cfg() } : get(id)), ...preset };
   F = { kind, id };
-  openDlg(`<form data-f="save" class="sheet"><header><h2 id="dlgt">${kind === 'settings' ? 'Preferences' : kind === 'checkin' ? 'Check-in, ' + fmt(id.slice(3)) : kind === 'watering' ? 'Water reminders' : (id ? 'Edit ' : 'New ') + name}</h2>${icb('x', 'Close', 'close')}</header>
-    <div class="flds">${kind === 'profile' ? '<p class="hint wide">Used only on this device to estimate your energy needs. If the target changes, you’re asked first.</p>' : kind === 'checkin' ? '<p class="hint wide">Everything is optional.</p>' : ''}${fs.filter(f => !(f[0] === 'al' && o.cal) && !(f[0] === 'ch' && !chal())).map(f => field(f, o[f[0]])).join('')}</div>
-    ${kind === 'settings' ? '<p class="hint">The food numbers start at the EU label reference for an average adult, plus 2 litres of water. Change them to what suits you or what your doctor or dietitian advised.</p>' : ''}
+  openDlg(`<form data-f="save" class="sheet"><header><h2 id="dlgt">${kind === 'settings' ? 'Preferences' : kind === 'checkin' ? 'Check-in, ' + fmt(id.slice(3)) : kind === 'watering' ? 'Water reminders' : kind === 'profile' ? 'Last period' : (id ? 'Edit ' : 'New ') + name}</h2>${icb('x', 'Close', 'close')}</header>
+    <div class="flds">${kind === 'profile' ? '<p class="hint wide">The 90-day reminder counts from here until you log a period in a check-in. It stays on this device.</p>' : kind === 'checkin' ? '<p class="hint wide">Everything is optional.</p>' : ''}${fs.filter(f => !(f[0] === 'al' && o.cal) && !(f[0] === 'ch' && !chal())).map(f => field(f, o[f[0]])).join('')}</div>
     ${['task', 'trip', 'routine', 'habit', 'watering'].includes(kind) && !o.cal ? `<p class="hint">Reminders ring through Apple Calendar, so add ${kind === 'watering' ? 'them there. Each time becomes a short event that repeats every day' : 'it there after choosing one'}.</p>` + btn(ic('plan') + 'Save and add to Apple Calendar', 'calform', {}, 'ghost') : ''}
     <footer>${id && get(id) && !['settings', 'watering', 'profile', 'exer'].includes(kind) ? btn('Delete', 'remove', { id }, 'ghost') : ''}<button class="b main">Save</button></footer></form>`);
 }
@@ -70,10 +69,10 @@ async function saveForm(el) {
   }
   if (kind === 'habit' || kind === 'chore') { if ('n' in o) o.n = +o.n; if ('w' in o) o.w = +o.w; }
   if (kind === 'habit') { const on = o.ch; delete o.ch; if (chal()) { Object.assign(o, chSet(old, on)); if (on) o.n = 7; } }
-  if (FIXED[kind]) { const bad = badRange(o); if (bad) return toast(bad); if (kind === 'profile') { o.no = ''; const a = ageOn(o.born, today()); if (a < 18 || a > 100) return toast('Targets here are for adults. Check the date of birth.'); } }
+  if (FIXED[kind]) { const bad = badRange(o); if (bad) return toast(bad); }
   if (kind === 'exer') o.inc = o.inc > 0 ? o.inc : 2.5;
   if (kind === 'board' && !o.t && !photoSrc(o.cv) && !o.cv) return toast('Pick a picture or write a few words.');
-  if (kind === 'settings') { for (const k of ['kcal', 'p', 'c', 'f', 'water']) o[k] = o[k] > 0 ? o[k] : DEFAULTS[k]; o.cur = o.cur || '€'; const { kcal, p, c, f } = cfg(); up('settings', 'settings', o); if (profile() && (kcal !== o.kcal || p !== o.p || c !== o.c || f !== o.f)) { noteGoal({ kcal, p, c, f }); patch('profile', { no: goalKey(foodTarget()) }); } }
+  if (kind === 'settings') { o.water = o.water > 0 ? o.water : DEFAULTS.water; o.cur = o.cur || '€'; up('settings', 'settings', o); }
   let sid = id;
   if (kind === 'watering') { if (o.wz < o.wa) return toast('The last reminder should be later than the first.'); o.wh = +o.wh; up('settings', 'settings', o); }
   else if (FIXED[kind]) up(id, kind, { ...FIXED[kind](id), ...o });

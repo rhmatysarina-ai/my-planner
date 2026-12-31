@@ -41,8 +41,6 @@ function examples() {
   a({ k: 'txn', t: 'Flights', amt: 168, dir: 'out', trip: 'trip1', d: on(8) }); a({ k: 'trip', t: 'Iceland', x: 'Iceland', cv: 'lights' }); a({ k: 'trip', t: 'Dolomites', x: 'Italy', cv: 'mountain' });
   for (const [t, l, done] of [['Oat milk', 'Groceries'], ['Eggs', 'Groceries'], ['Spinach', 'Groceries'], ['Coffee beans', 'Groceries', 1], ['Light bulbs', 'Home']]) a({ k: 'shop', t, l, done: !!done });
   a({ k: 'job', t: 'Fix the wobbly shelf', done: false }); a({ k: 'job', t: 'Descale the kettle', done: false }); a({ k: 'job', t: 'Hang the mirror', done: true }); a({ k: 'contact', t: 'Plumber', r: 'Fixed the boiler last year', ph: '555 0142' });
-  const e = (n, g, m2) => { const f = BASICS.find(b => b.t === n); return { m: m2, t: n, g, at: g, ...Object.fromEntries(NUT.map(k => [k, Math.round(f.per[k] * g) / 100])) }; };
-  const menu = i => [e('Oats, dry', 60, 'b'), e('Milk, semi-skimmed', 200, 'b'), e('Blueberries', 80, 'b'), e('Chicken breast, cooked', 140, 'l'), e('Couscous, cooked', 180, 'l'), e('Avocado', 80, 'l'), ...(i ? [e('Salmon, cooked', 120 + i * 8, 'd'), e('Potatoes, boiled', 200 + i * 15, 'd'), e('Olive oil', 10, 'd'), e('Greek yoghurt', 150, 's'), e('Dark chocolate, 70%', 15 + i * 6, 's')] : [e('Cappuccino', 180, 's')])];
-  for (let i = 0; i < 7; i++) a({ id: dayId(plus(d, -i)), k: 'day', d: plus(d, -i), water: i ? 1250 + i % 3 * 500 : 1000, items: Object.fromEntries(menu(i).map((x, j) => ['i' + j, x])) });
+  for (let i = 0; i < 7; i++) a({ id: dayId(plus(d, -i)), k: 'day', d: plus(d, -i), water: i ? 1250 + i % 3 * 500 : 1000 });
   return L;
 }

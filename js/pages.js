@@ -1,7 +1,7 @@
 // Every page is a function that returns HTML from what is stored.
 const NAV = [['', [['home', 'Home']]], ['Productivity', [['plan', 'Plan'], ['habits', 'Habits'], ['routines', 'Routines'], ['projects', 'Projects & notes', ['notes', 'journal']], ['reset', 'Reset']]],
-  ['Vision', [['year', 'Your year'], ['goals', 'Goals'], ['bucket', 'Bucket list']]], ['Health', [['train', 'Training'], ['food', 'Nutrition'], ['checkin', 'Check-in']]], ['Deen', [['deen', 'Prayers'], ['qibla', 'Qibla'], ['quran', 'Quran'], ['salah', 'How to pray']]], ['Lifestyle', [['money', 'Money'], ['travel', 'Travel'], ['household', 'Household']]], ['', [['prefs', 'Preferences']]]];
-const HASH = { food: 'nutrition', prefs: 'preferences', train: 'training', checkin: 'check-in' };
+  ['Vision', [['newyear', ''], ['words', 'Words to live by'], ['year', 'Your year'], ['goals', 'Goals'], ['bucket', 'Bucket list']]], ['Health', [['train', 'Training'], ['checkin', 'Check-in']]], ['Deen', [['deen', 'Prayers'], ['qibla', 'Qibla'], ['quran', 'Quran'], ['salah', 'How to pray']]], ['Lifestyle', [['money', 'Money'], ['travel', 'Travel'], ['household', 'Household']]], ['', [['prefs', 'Preferences']]]];
+const HASH = { newyear: 'new-year', prefs: 'preferences', train: 'training', checkin: 'check-in' };
 const route = () => { const h = location.hash.slice(1), k = Object.keys(HASH).find(k => HASH[k] === h) || h; return PAGES[k] ? k : 'home'; };
 const link = (k, l, also = []) => `<a href="#${HASH[k] || k}" ${route() === k || also.includes(route()) ? 'aria-current="page"' : ''}>${ic(k)}<span>${l}</span></a>`;
 const title = (t, s, x = '') => `<div class="title"><div><h1>${t}</h1><p>${s}</p></div>${x}</div>`;
@@ -10,7 +10,7 @@ const newBtn = (kind, label, o = {}) => btn(ic('plus') + label, 'new', { kind, .
 function drawShell() {
   const c = cfg();
   $('#brand').textContent = c.name ? `${c.name}’s planner` : 'My planner';
-  $('#nav').innerHTML = NAV.map(([h, l]) => (h ? `<h3>${h}</h3>` : '') + l.map(x => link(...x)).join('')).join('');
+  $('#nav').innerHTML = NAV.map(([h, l]) => (h ? `<h3>${h}</h3>` : '') + l.map(([k, n, also]) => link(k, n || String(yearNow()), also)).join('')).join('');
   $('#tabs').innerHTML = link('home', 'Home') + link('train', 'Training') + `<button type="button" class="plus" data-a="quickadd" aria-label="Add something">${ic('plus')}</button>` + link('deen', 'Deen', ['qibla', 'quran', 'salah']) + `<button type="button" data-a="menu">${ic('more')}<span>More</span></button>`;
   const n = $('#note'), msg = S.demo ? `These are examples. Nothing here is saved. ${btn('Start my own planner', 'leavedemo', {}, 'main')}` : S.mode === 'memory' ? 'This browser blocks storage, so nothing you add will be kept.' : S.slow ? 'Your saved planner cannot be reached yet. Still trying.' : '';
   if (n._m !== msg) { n._m = msg; n.innerHTML = msg; n.hidden = !msg; }
@@ -53,15 +53,14 @@ function todoCard() {
 
 // ---------- Home ----------
 function home() {
-  const c = cfg(), d = today(), h = new Date().getHours(), pl = planOn(d).filter(x => x.s), ch = chal(), hb = dayHabits(d), t = totals(d), m = money(d.slice(0, 7)), trip = nextTrip(), g = all('goal').filter(x => progress(x) < 100).sort(by(x => x.by || '9'))[0], th = all('thought'), top = all('task').filter(x => x.top && !x.done && (!x.d || x.d <= plus(monday(d), 6)));
-  const w = num(get(dayId(d))?.water);
+  const c = cfg(), d = today(), h = new Date().getHours(), pl = planOn(d).filter(x => x.s), ch = chal(), hb = dayHabits(d), m = money(d.slice(0, 7)), trip = nextTrip(), g = all('goal').filter(x => progress(x) < 100).sort(by(x => x.by || '9'))[0], th = all('thought'), top = all('task').filter(x => x.top && !x.done && (!x.d || x.d <= plus(monday(d), 6)));
   return title(`Good ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}${c.name ? ', ' + esc(c.name) : ''}`, long(d)) + `
-  <div class="grid home"><section class="hero today"><header><h2>Today</h2>${btn('Open plan', 'goto', { p: 'plan' }, 'ghost')}</header>${prayLine()}<div class="tl">${pl.length ? pl.slice(0, 8).map(x => `<div class="ev ${color(x.c)} ${x.done ? 'done' : ''}"><time>${esc(x.s || 'Any')}</time>${x.rt ? `<a class="t" href="#routines">${esc(x.t)}</a>` : `<button type="button" class="t" data-a="edit" data-id="${esc(x.id)}">${esc(x.t)}</button>${ck(x.done, x.t, 'flip', { id: x.id, p: 'done' })}`}</div>`).join('') : '<p>Nothing at a set time today.</p>'}</div></section>
+  <div class="grid home">${wordHome()}<section class="hero today"><header><h2>Today</h2>${btn('Open plan', 'goto', { p: 'plan' }, 'ghost')}</header>${prayLine()}<div class="tl">${pl.length ? pl.slice(0, 8).map(x => `<div class="ev ${color(x.c)} ${x.done ? 'done' : ''}"><time>${esc(x.s || 'Any')}</time>${x.rt ? `<a class="t" href="#routines">${esc(x.t)}</a>` : `<button type="button" class="t" data-a="edit" data-id="${esc(x.id)}">${esc(x.t)}</button>${ck(x.done, x.t, 'flip', { id: x.id, p: 'done' })}`}</div>`).join('') : '<p>Nothing at a set time today.</p>'}</div></section>
   ${todoCard()}
   ${card(ch ? `${esc(ch.t)} <small>${esc(chLabel(ch))}</small>` : 'Habits', hb.length ? hb.map(x => `<div class="row ${habitOn(x, d) ? 'done2' : ''}">${ck(habitOn(x, d), hName(x, d), 'habit', { id: x.id, d })}<span class="t">${esc(hName(x, d))}${x.au === 'steps' ? `<small class="sts">${stepText(d)}</small>` : ''}</span><span class="wk">${week(d).map(y => `<i class="${habitOn(x, y) ? 'on' : ''}"></i>`).join('')}</span></div>`).join('') : empty('Pick one small thing to do most days.', newBtn('habit', 'New habit')), hb.length ? btn('Open', 'goto', { p: 'habits' }, 'ghost') : '')}
   ${card('Top priorities', (top.length ? top.map(x => row(x, 'task', x.done, 'done', x.d ? fmt(x.d, { weekday: 'long' }) : 'This week')).join('') : '<p class="soft">Three is plenty for a week.</p>') + quick('top', 'Add a priority'))}
   ${g ? `<a class="trip mini goal" href="#goals">${cover(g.cv)}<div><p class="fig">${progress(g)}%</p><span>${g.by ? 'by ' + esc(MONTHS[+g.by.slice(5, 7) - 1] || '') : 'so far'}</span><h2>${esc(g.t)}</h2></div></a>` : ''}
-  ${card('Food today', `<div class="fh">${plate(t.kcal, c.kcal)}<div class="macs">${macros(t, c)}</div></div>${foodButtons(d)}<div class="wt"><span>${ic('drop')} ${w} of ${c.water} ml water</span>${btn('+ 250 ml', 'water', { d, n: Math.round(w / 250) + 1 })}</div>`, btn('Open', 'goto', { p: 'food' }, 'ghost'), 'foodcard')}
+  ${waterCard(d)}
   ${trainHome(d)}
   ${card('Left to spend', m.i || m.o ? `<p class="fig">${cash(m.left)}</p>${strip(m)}` : empty('Add what came in this month and your spending shows here.', btn('Open money', 'goto', { p: 'money' })), m.i || m.o ? btn('Open', 'goto', { p: 'money' }, 'ghost') : '')}
   ${card('Empty your head', (th.length ? th.slice(0, 4).map(thought).join('') : '<p class="soft">Type a thought in the bar at the top. It waits here until you sort it.</p>'))}
@@ -115,10 +114,10 @@ function bucket() {
 
 // ---------- Notes, reset ----------
 function reset() {
-  const m = monday(today()), lw = week(plus(m, -7)), r = get('reset-' + m) || {}, tk = all('task').filter(t => lw.includes(t.d)), hb = all('habit'), sp = sum(all('txn').filter(t => t.dir !== 'in' && lw.includes(t.d)), t => t.amt), fd = lw.filter(d => eaten(d).length), top = all('task').filter(t => t.top && (!t.d || week(m).includes(t.d))), past = all('reset').filter(x => x.w !== m && (x.good || x.hard || x.next)).sort(by(x => x.w)).reverse();
+  const m = monday(today()), lw = week(plus(m, -7)), r = get('reset-' + m) || {}, tk = all('task').filter(t => lw.includes(t.d)), hb = all('habit'), sp = sum(all('txn').filter(t => t.dir !== 'in' && lw.includes(t.d)), t => t.amt), wo = logs().filter(l => lw.includes(l.d) && l.ex.some(e => doneSets(e).length)).length, top = all('task').filter(t => t.top && (!t.d || week(m).includes(t.d))), past = all('reset').filter(x => x.w !== m && (x.good || x.hard || x.next)).sort(by(x => x.w)).reverse();
   const area = (k, l) => `<label for="rs-${k}">${l}</label><textarea id="rs-${k}" data-reset="${k}" rows="3">${esc(r[k])}</textarea>`;
   return title('Reset', 'Look back at last week and get ready for this one.') + `<div class="grid two"><div class="stack">${all('routine').filter(x => x.w === 'week').map(routineCard).join('') || card('Your reset list', empty('A weekly checklist shows here.', btn('New weekly list', 'new', { kind: 'routine', w: 'week' })))}${card('Empty your head', all('thought').map(thought).join('') || '<p class="soft">Your head is empty. Nice.</p>')}</div><div class="stack">
-  ${card('Last week', `<p class="soft">${range(lw[0], lw[6])}</p><dl class="stats"><div><dt>Tasks done</dt><dd>${tk.filter(t => t.done).length}<small> of ${tk.length}</small></dd></div><div><dt>Habit ticks</dt><dd>${sum(hb, h => lw.filter(d => habitOn(h, d)).length)}<small> of ${sum(hb, h => h.n || 7)}</small></dd></div><div><dt>Spent</dt><dd>${cash(sp)}</dd></div><div><dt>Food logged</dt><dd>${fd.length}<small> of 7 days</small></dd></div></dl>`)}
+  ${card('Last week', `<p class="soft">${range(lw[0], lw[6])}</p><dl class="stats"><div><dt>Tasks done</dt><dd>${tk.filter(t => t.done).length}<small> of ${tk.length}</small></dd></div><div><dt>Habit ticks</dt><dd>${sum(hb, h => lw.filter(d => habitOn(h, d)).length)}<small> of ${sum(hb, h => h.n || 7)}</small></dd></div><div><dt>Spent</dt><dd>${cash(sp)}</dd></div>${T() ? `<div><dt>Workouts</dt><dd>${wo}</dd></div>` : ''}</dl>`)}
   ${card('This week', top.map(t => row(t, 'task', t.done, 'done')).join('') + quick('top', 'Add a priority'))}
   ${card('A few lines', `<div class="stack">${area('good', 'What went well?')}${area('hard', 'What was heavy?')}${area('next', 'What matters this week?')}</div>`)}</div></div>${past.length ? card('Earlier weeks', past.slice(0, 12).map(x => `<details><summary>Week of ${fmt(x.w, { day: 'numeric', month: 'long', year: 'numeric' })}</summary>${[['Went well', x.good], ['Heavy', x.hard], ['Mattered', x.next]].filter(y => y[1]).map(([l, t]) => `<p><b>${l}.</b> ${esc(t)}</p>`).join('')}</details>`).join('')) : ''}`;
 }
@@ -171,10 +170,11 @@ function household() {
 }
 function prefs() {
   const c = cfg();
-  return title('Preferences', 'Your name, currency, daily food numbers and backups.') + `<div class="grid two">${card('Daily numbers', `<dl class="stats"><div><dt>Calories</dt><dd>${r0(c.kcal)}<small> kcal</small></dd></div>${MAC.map(([k, l]) => `<div><dt>${l}</dt><dd>${r0(c[k])}<small> g</small></dd></div>`).join('')}<div><dt>Water</dt><dd>${r0(c.water)}<small> ml</small></dd></div><div><dt>Currency</dt><dd>${esc(c.cur)}</dd></div></dl>${btn('Change', 'prefs', {}, 'main')}`)}
+  return title('Preferences', 'Your name, currency, water and backups.') + `<div class="grid two">${card('Name and numbers', `<dl class="stats"><div><dt>Name</dt><dd>${esc(c.name || '–')}</dd></div><div><dt>Water</dt><dd>${r0(c.water)}<small> ml</small></dd></div><div><dt>Currency</dt><dd>${esc(c.cur)}</dd></div></dl>${btn('Change', 'prefs', {}, 'main')}`)}
   ${card('Categories and colours', `<p class="soft">Categories sort your goals and projects. Colours are for your plan and calendar.</p><div class="acts">${btn('Edit categories', 'editareas')}${btn('Edit colours', 'editpal')}</div>`)}
   ${card('Backup', `<p class="soft">A file with everything you wrote and logged. ${S.mode === 'cloud' ? 'Photos are not in it.' : ''}</p><div class="acts">${S.dl || S.mode === 'local' ? btn(ic('down') + 'Save a backup', 'backup') : ''}<label class="b file">Restore a backup<input type="file" accept=".json,application/json" data-c="restore"></label></div>${S.copy ? `<p class="soft">There’s also a copy on this device from ${fmt(iso(new Date(S.copy.at)))}, made before Training was added.</p>${btn('Save that copy as a file', 'oldcopy')}` : ''}<p class="hint">Backups include your health data, so keep them somewhere private.</p>`)}
-  ${card('Training and targets', `<p class="soft">Load a setup file, or change the numbers your food target is based on.</p><div class="acts">${setupFile()}${btn('Edit my profile', 'gprofile')}</div>`)}
+  ${card('Training and check-in', `<p class="soft">Load a training setup file, or add your last period for the 90-day reminder.</p><div class="acts">${setupFile()}${btn('Last period', 'gprofile')}</div>`)}
+  ${oldFood()}
   ${S.mode === 'cloud' ? card('Where it’s kept', `<p class="soft">In your own private space in Claude. It follows your account to your phone and computer, and people you share this page with get their own empty planner.</p>${S.desk && S.deskState === 'available' ? btn('Install as a desktop app', 'install', {}, 'main') : ''}`) : S.mode === 'local' ? card('Where it’s kept', '<p class="soft">On this device only. Save a backup now and then, because clearing browser data removes it.</p>') : ''}</div>`;
 }
-const PAGES = { home, plan, routines, reset, year, goals, bucket, food: foodPage, money: moneyPage, travel, household, prefs };
+const PAGES = { home, plan, routines, reset, year, goals, bucket, money: moneyPage, travel, household, prefs };
