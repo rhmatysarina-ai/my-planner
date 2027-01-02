@@ -11,7 +11,7 @@ function drawShell() {
   const c = cfg();
   $('#brand').textContent = c.name ? `${c.name}’s planner` : 'My planner';
   $('#nav').innerHTML = NAV.map(([h, l]) => (h ? `<h3>${h}</h3>` : '') + l.map(([k, n, also]) => link(k, n || String(yearNow()), also)).join('')).join('');
-  $('#tabs').innerHTML = link('home', 'Home') + link('train', 'Training') + `<button type="button" class="plus" data-a="quickadd" aria-label="Add something">${ic('plus')}</button>` + link('deen', 'Deen', ['qibla', 'quran', 'salah']) + `<button type="button" data-a="menu">${ic('more')}<span>More</span></button>`;
+  $('#tabs').innerHTML = link('home', 'Home') + link('calendar', 'Calendar') + `<button type="button" class="plus" data-a="quickadd" aria-label="Add something">${ic('plus')}</button>` + link('deen', 'Deen', ['qibla', 'quran', 'salah']) + `<button type="button" data-a="menu">${ic('more')}<span>More</span></button>`;
   const n = $('#note'), msg = S.demo ? `These are examples. Nothing here is saved. ${btn('Start my own planner', 'leavedemo', {}, 'main')}` : S.mode === 'memory' ? 'This browser blocks storage, so nothing you add will be kept.' : S.slow ? 'Your saved planner cannot be reached yet. Still trying.' : '';
   if (n._m !== msg) { n._m = msg; n.innerHTML = msg; n.hidden = !msg; }
   $('#catch').hidden = $('#tabs').hidden = !S.demo && !get('settings');
