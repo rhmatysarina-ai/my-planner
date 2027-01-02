@@ -1,20 +1,20 @@
 // Actions, forms, events and start-up.
 const ACTS = {
-  ...STEPACTS, ...YEARACTS, ...CALACTS, ...LISTACTS, ...TRAINACTS, ...CHALACTS, ...DEENACTS, ...NOTEACTS, ...BODYACTS,
+  ...STEPACTS, ...YEARACTS, ...CALACTS, ...LISTACTS, ...TRAINACTS, ...CHALACTS, ...DEENACTS, ...NOTEACTS, ...BODYACTS, ...EVENTACTS, ...SOCIALACTS, ...AGENDAACTS,
   close: closeDlg,
   menu: () => document.body.classList.toggle('menu'),
   goto: o => { closeIf(); location.hash = HASH[o.p] || o.p; },
   quickadd: () => openDlg(`<div class="sheet"><header><h2 id="dlgt">Add something</h2>${icb('x', 'Close', 'close')}</header><div class="ways">${[['task', 'plan', 'Task'], ['txn', 'money', 'Spending'], ['shop', 'cart', 'Groceries'], ['habit', 'habits', 'Habit']].map(([k, i, l]) => `<button type="button" data-a="new" data-kind="${k}" data-d="${today()}" data-dir="out" data-l="Groceries">${ic(i)}<b>${l}</b></button>`).join('')}<button type="button" data-a="goto" data-p="train">${ic('train')}<b>Workout</b></button><button type="button" data-a="cnew">${ic('checkin')}<b>Check-in</b></button><button type="button" data-a="goto" data-p="journal">${ic('journal')}<b>Journal</b></button><button type="button" data-a="newnote">${ic('notes')}<b>Note</b></button></div></div>`),
   new: ({ kind, a, area, ...o }) => form(kind, null, area ? { ...o, a: area } : o),
-  edit: o => { const x = get(o.id); if (x) form(x.k, o.id); },
+  edit: o => { const x = get(o.id); if (x?.r === 'visit' && get(x.ev)) return openEvent(x.ev); if (x) form(x.k, o.id); },
   prefs: () => form('settings', 'settings'),
   watering: () => form('watering', 'settings'),
-  remove: o => { closeIf(); if (S.ui.note === o.id) S.ui.note = ''; del(o.id); },
+  remove: o => { closeIf(); if (S.ui.note === o.id) S.ui.note = ''; if (get(o.id)?.k === 'ev') linked(o.id).filter(t => !t.done).forEach(t => del(t.id, 1)); del(o.id); },
   flip: o => { const [p, k] = o.p.split('.'), x = get(o.id); patch(o.id, k ? { [p]: { [k]: !x[p]?.[k] } } : { [p]: !x[p] }); },
   habit: o => { const h = get(o.id); if (h.au === 'steps' && !h.done?.[o.d]) return stepDlg(o.d); if (h.au === 'pray' && !h.done?.[o.d]) return toast('This ticks itself when all five prayers are done.', 'Prayers', () => ACTS.goto({ p: 'deen' })); patch(o.id, { done: { [o.d]: !h.done?.[o.d] } }); },
   step: o => { const x = get(o.id); patch(o.id, { [o.key]: x[o.key].map((s, i) => i === +o.i ? { ...s, done: !s.done } : s) }); },
   rstep: o => { const r = get(o.id), t = ticked(r), k = period(r); patch(o.id, { log: { [k]: t.includes(o.s) ? t.filter(s => s !== o.s) : [...t, o.s] } }); },
-  move: o => patch(o.id, { d: o.d }),
+  move: o => get(o.id)?.r === 'visit' ? toast('Official event days stay where they are. Open the event to change your day.') : patch(o.id, { d: o.d }),
   sort: o => { const x = get(o.id); del(o.id, 1); put(o.v === 'task' ? { k: 'task', t: x.t, d: '', done: false, c: 'blue' } : o.v === 'shop' ? { k: 'shop', t: x.t, l: 'Groceries', done: false } : { k: 'note', t: x.t, x: '', ed: Date.now() }); toast({ task: 'Now a task without a day.', shop: 'On the grocery list.', note: 'Now a note.' }[o.v]); },
   planv: o => { S.ui.planv = o.v; render(); },
   planmove: o => { const n = S.ui.planv === 'day' ? 1 : 7; S.ui.day = +o.v ? plus(S.ui.day || today(), n * o.v) : null; render(); },
@@ -43,7 +43,7 @@ async function saveFile(name, docs) {
 }
 const closeIf = () => { if ($('#dlg').open) closeDlg(); };
 const SUBMIT = {
-  ...STEPSUBMIT, ...YEARSUBMIT, ...TRAINSUBMIT, ...CHALSUBMIT, ...DEENSUBMIT,
+  ...STEPSUBMIT, ...YEARSUBMIT, ...TRAINSUBMIT, ...CHALSUBMIT, ...DEENSUBMIT, ...EVENTSUBMIT, ...SOCIALSUBMIT, ...AGENDASUBMIT,
   save: saveForm,
   pnote: (o, t) => put({ k: 'note', t: '', x: t, g: '', pj: o.id, ed: Date.now() }),
   thought: (o, t) => { put({ k: 'thought', t }); toast('Kept. Sort it from Home or Notes.'); },
@@ -58,7 +58,7 @@ const SUBMIT = {
   setup: (o, t, el) => { if (!S.sure) return toast('Still connecting. Try again in a moment.'); const fd = new FormData(el); put({ id: 'settings', k: 'settings', ...DEFAULTS, name: String(fd.get('name')).trim(), cur: fd.get('cur') }); if (fd.get('starter')) STARTER().forEach((x, i) => put({ ...x, at: Date.now() + i })); scrollTo(0, 0); },
 };
 const CHANGE = {
-  ...TRAINCHANGE,
+  ...TRAINCHANGE, ...EVENTCHANGE,
   pickhex: el => { $('#f-c').value = el.value; el.closest('.sws').outerHTML = swatches(el.value); },
   life: el => up('wheel', 'wheel', { a: { [el.dataset.l]: +el.value } }),
   coverfile: async el => {
@@ -67,7 +67,7 @@ const CHANGE = {
     catch (e) { toast(e?.code === 'unsupported_type' ? e.message : 'That photo could not be added. Try another one.'); } finally { box.classList.remove('busy'); }
   },
   restore: async el => {
-    try { const j = JSON.parse(await el.files[0].text()); if (j.planner !== 1 || !Array.isArray(j.docs)) throw 0; const l = j.docs.filter(d => d && typeof d.k === 'string' && /^[\w-]{1,60}$/.test(d.id)); if (j.setup) { el.value = ''; return openSetup(l); } if (S.demo) return toast('Leave the examples first.'); l.forEach(put); toast(`Restored ${plural(l.length, 'item')}.`); } catch { toast('That is not a planner backup.'); }
+    try { const j = JSON.parse(await el.files[0].text()); if (j.share) { el.value = ''; return bringIn(JSON.stringify(j)); } if (j.planner !== 1 || !Array.isArray(j.docs)) throw 0; const l = j.docs.filter(d => d && typeof d.k === 'string' && /^[\w-]{1,60}$/.test(d.id)); if (j.setup) { el.value = ''; return openSetup(l); } if (S.demo) return toast('Leave the examples first.'); l.forEach(put); toast(`Restored ${plural(l.length, 'item')}.`); } catch { toast('That is not a planner backup.'); }
     el.value = '';
   },
 };
@@ -79,7 +79,7 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', e => {
   const el = e.target.closest('[data-f]'); if (!el) return; e.preventDefault();
   const k = el.dataset.f, i = el.elements.t, t = (i?.value || '').trim();
-  if (!['save', 'setup', 'list', 'phases', 'tnew', 'teach', 'chal', 'ram', 'deenset', 'stepset', 'stepday'].includes(k) && !t) return;
+  if (!['save', 'setup', 'list', 'phases', 'tnew', 'teach', 'chal', 'ram', 'deenset', 'stepset', 'stepday', 'evgo', 'evday', 'evposts', 'evsettings', 'ideas', 'postplan', 'calmove'].includes(k) && !t) return;
   if (el.classList.contains('quick') || el.id === 'catch') i.value = i._v0 = '';
   SUBMIT[k]({ ...el.dataset }, k === 'save' ? null : t, el);
 });
@@ -107,7 +107,7 @@ addEventListener('pagehide', flush); document.addEventListener('visibilitychange
 $('#dlg').addEventListener('close', () => { F = null; E = null; TD = null; SF = null; $('#dlg').innerHTML = ''; });
 document.addEventListener('dragstart', e => { const el = e.target.closest?.('[draggable][data-id]'); if (el) { e.dataTransfer.setData('text/plain', el.dataset.id); e.dataTransfer.effectAllowed = 'move'; } });
 document.addEventListener('dragover', e => { const z = e.target.closest?.('[data-drop]'); $$('.over').forEach(x => x !== z && x.classList.remove('over')); if (z) { e.preventDefault(); z.classList.add('over'); } });
-document.addEventListener('drop', e => { const z = e.target.closest?.('[data-drop]'); $$('.over').forEach(x => x.classList.remove('over')); if (z) { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (get(id)?.k === 'task') patch(id, { d: z.dataset.drop }); } });
+document.addEventListener('drop', e => { const z = e.target.closest?.('[data-drop]'); $$('.over').forEach(x => x.classList.remove('over')); if (z) { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (id.includes('|')) return calDrop(id, z.dataset.drop); if (get(id)?.r === 'visit') toast('Official event days stay where they are. Open the event to change your day.'); else if (get(id)?.k === 'task') patch(id, { d: z.dataset.drop }); } });
 const tip = $('#tip'), showTip = e => { const el = e.target.closest?.('[data-tip]'); tip.hidden = !el; if (!el) return; tip.textContent = el.dataset.tip; const r = el.getBoundingClientRect(), w = tip.offsetWidth; tip.style.left = clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8) + 'px'; tip.style.top = Math.max(8, r.top - tip.offsetHeight - 8) + 'px'; };
 document.addEventListener('pointerover', showTip); document.addEventListener('focusin', showTip); addEventListener('scroll', () => tip.hidden = true, true);
 addEventListener('hashchange', () => { flush(); document.body.classList.remove('menu'); S.ui.open = S.ui.note = S.ui.pj = ''; S.ui.jd = null; render(); scrollTo(0, 0); });

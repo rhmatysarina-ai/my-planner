@@ -22,6 +22,7 @@ const FORMS = {
   watering: ['water reminders', [['wa', 'First reminder', 'time', 1], ['wz', 'Last reminder', 'time', 1], ['wh', 'How often', 'select', [[1, 'Every hour'], [2, 'Every 2 hours'], [3, 'Every 3 hours'], [4, 'Every 4 hours']]]]],
   settings: ['preferences', [['name', 'Your name', 'text'], ['cur', 'Currency sign', 'text'], ['water', 'Water a day (ml)', 'number']]],
 };
+const NEWF = { ev: o => ({ st: o.d ? 'going' : 'maybe', own: true, day: o.d, cc: '', how: 'ticket' }), post: o => ({ st: o.d ? 'plan' : 'saved' }) }; // what a new item of these kinds starts with
 let F = null; // open form {kind, id, vals}
 const opts = (list, v) => list.map(o => { const [a, b] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(a)}" ${String(a) === String(v ?? '') ? 'selected' : ''}>${esc(b)}</option>`; }).join('');
 function field([n, label, type, o], v) {
@@ -73,9 +74,13 @@ async function saveForm(el) {
   if (kind === 'exer') o.inc = o.inc > 0 ? o.inc : 2.5;
   if (kind === 'board' && !o.t && !photoSrc(o.cv) && !o.cv) return toast('Pick a picture or write a few words.');
   if (kind === 'settings') { o.water = o.water > 0 ? o.water : DEFAULTS.water; o.cur = o.cur || '€'; up('settings', 'settings', o); }
+  if (kind === 'ev') { if (o.e && o.d && o.e < o.d) return toast('The last day should be after the first.'); if (o.url && !/^https?:/.test(o.url)) o.url = 'https://' + o.url; o.pmin = parseFloat(o.price.replace(/[^\d.,]/g, '').replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.')); if (!(o.pmin >= 0)) o.pmin = null; if (id && old.d !== o.d) { o.own = true; o.day = o.d; } }
+  if (kind === 'post' && o.fd && o.d && o.fd > o.d) return toast('Film before the day you post.');
+  if (kind === 'post' && id) o.st = o.d ? 'plan' : old.st === 'plan' ? 'saved' : old.st;
   let sid = id;
   if (kind === 'watering') { if (o.wz < o.wa) return toast('The last reminder should be later than the first.'); o.wh = +o.wh; up('settings', 'settings', o); }
   else if (FIXED[kind]) up(id, kind, { ...FIXED[kind](id), ...o });
-  else if (kind !== 'settings') { if (id) patch(id, o); else sid = put({ k: kind, ...o }).id; }
+  else if (kind !== 'settings') { if (id) patch(id, o); else sid = put({ k: kind, ...o, ...NEWF[kind]?.(o), ...F.extra }).id; }
+  if (kind === 'ev' && get(sid).st === 'going' && get(sid).d) visit(get(sid), goDay(get(sid)), get(sid).s);
   F = null; closeDlg(); return sid;
 }

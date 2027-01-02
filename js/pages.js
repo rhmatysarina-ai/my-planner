@@ -1,5 +1,5 @@
 // Every page is a function that returns HTML from what is stored.
-const NAV = [['', [['home', 'Home']]], ['Productivity', [['plan', 'Plan'], ['habits', 'Habits'], ['routines', 'Routines'], ['projects', 'Projects & notes', ['notes', 'journal']], ['reset', 'Reset']]],
+const NAV = [['', [['home', 'Home'], ['calendar', 'Calendar'], ['events', 'Events'], ['social', 'Social media']]], ['Productivity', [['plan', 'Plan'], ['habits', 'Habits'], ['routines', 'Routines'], ['projects', 'Projects & notes', ['notes', 'journal']], ['reset', 'Reset']]],
   ['Vision', [['newyear', ''], ['words', 'Words to live by'], ['year', 'Your year'], ['goals', 'Goals'], ['bucket', 'Bucket list']]], ['Health', [['train', 'Training'], ['checkin', 'Check-in']]], ['Deen', [['deen', 'Prayers'], ['qibla', 'Qibla'], ['quran', 'Quran'], ['salah', 'How to pray']]], ['Lifestyle', [['money', 'Money'], ['travel', 'Travel'], ['household', 'Household']]], ['', [['prefs', 'Preferences']]]];
 const HASH = { newyear: 'new-year', prefs: 'preferences', train: 'training', checkin: 'check-in' };
 const route = () => { const h = location.hash.slice(1), k = Object.keys(HASH).find(k => HASH[k] === h) || h; return PAGES[k] ? k : 'home'; };
@@ -42,7 +42,7 @@ const nextTrip = () => all('trip').filter(t => t.from && (t.to || t.from) >= tod
 
 // ---------- To-do list of the day ----------
 // To-dos are tasks with a day but no time, so each day has its own list and the Plan shows them too.
-const todoOn = d => all('task').filter(t => t.d === d && !t.s).sort(by(t => t.o ?? t.at ?? 0));       // o: the place it was dragged to
+const todoOn = d => all('task').filter(t => t.d === d && !t.s && t.r !== 'visit').sort(by(t => t.o ?? t.at ?? 0));       // o: the place it was dragged to
 const leftOver = () => all('task').filter(t => t.d && t.d < today() && t.d >= plus(today(), -14) && !t.s && !t.done && !t.lo && !t.cal).sort(by(t => t.d));
 function todoCard() {
   const now = today(), tm = S.ui.tdd === now, d = tm ? plus(now, 1) : now, l = todoOn(d), n = l.filter(t => t.done).length, old = tm ? [] : leftOver();
@@ -53,13 +53,14 @@ function todoCard() {
 
 // ---------- Home ----------
 function home() {
-  const c = cfg(), d = today(), h = new Date().getHours(), pl = planOn(d).filter(x => x.s), ch = chal(), hb = dayHabits(d), m = money(d.slice(0, 7)), trip = nextTrip(), g = all('goal').filter(x => progress(x) < 100).sort(by(x => x.by || '9'))[0], th = all('thought'), top = all('task').filter(x => x.top && !x.done && (!x.d || x.d <= plus(monday(d), 6)));
+  const c = cfg(), d = today(), h = new Date().getHours(), pl = planOn(d).filter(x => x.s || x.r === 'visit'), ch = chal(), hb = dayHabits(d), m = money(d.slice(0, 7)), trip = nextTrip(), g = all('goal').filter(x => progress(x) < 100).sort(by(x => x.by || '9'))[0], th = all('thought'), top = all('task').filter(x => x.top && !x.done && (!x.d || x.d <= plus(monday(d), 6)));
   return title(`Good ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}${c.name ? ', ' + esc(c.name) : ''}`, long(d)) + `
   <div class="grid home">${wordHome()}<section class="hero today"><header><h2>Today</h2>${btn('Open plan', 'goto', { p: 'plan' }, 'ghost')}</header>${prayLine()}<div class="tl">${pl.length ? pl.slice(0, 8).map(x => `<div class="ev ${color(x.c)} ${x.done ? 'done' : ''}"><time>${esc(x.s || 'Any')}</time>${x.rt ? `<a class="t" href="#routines">${esc(x.t)}</a>` : `<button type="button" class="t" data-a="edit" data-id="${esc(x.id)}">${esc(x.t)}</button>${ck(x.done, x.t, 'flip', { id: x.id, p: 'done' })}`}</div>`).join('') : '<p>Nothing at a set time today.</p>'}</div></section>
   ${todoCard()}
   ${card(ch ? `${esc(ch.t)} <small>${esc(chLabel(ch))}</small>` : 'Habits', hb.length ? hb.map(x => `<div class="row ${habitOn(x, d) ? 'done2' : ''}">${ck(habitOn(x, d), hName(x, d), 'habit', { id: x.id, d })}<span class="t">${esc(hName(x, d))}${x.au === 'steps' ? `<small class="sts">${stepText(d)}</small>` : ''}</span><span class="wk">${week(d).map(y => `<i class="${habitOn(x, y) ? 'on' : ''}"></i>`).join('')}</span></div>`).join('') : empty('Pick one small thing to do most days.', newBtn('habit', 'New habit')), hb.length ? btn('Open', 'goto', { p: 'habits' }, 'ghost') : '')}
   ${card('Top priorities', (top.length ? top.map(x => row(x, 'task', x.done, 'done', x.d ? fmt(x.d, { weekday: 'long' }) : 'This week')).join('') : '<p class="soft">Three is plenty for a week.</p>') + quick('top', 'Add a priority'))}
   ${g ? `<a class="trip mini goal" href="#goals">${cover(g.cv)}<div><p class="fig">${progress(g)}%</p><span>${g.by ? 'by ' + esc(MONTHS[+g.by.slice(5, 7) - 1] || '') : 'so far'}</span><h2>${esc(g.t)}</h2></div></a>` : ''}
+  ${soonCard()}
   ${waterCard(d)}
   ${trainHome(d)}
   ${card('Left to spend', m.i || m.o ? `<p class="fig">${cash(m.left)}</p>${strip(m)}` : empty('Add what came in this month and your spending shows here.', btn('Open money', 'goto', { p: 'money' })), m.i || m.o ? btn('Open', 'goto', { p: 'money' }, 'ghost') : '')}
@@ -177,4 +178,4 @@ function prefs() {
   ${oldFood()}
   ${S.mode === 'cloud' ? card('Where it’s kept', `<p class="soft">In your own private space in Claude. It follows your account to your phone and computer, and people you share this page with get their own empty planner.</p>${S.desk && S.deskState === 'available' ? btn('Install as a desktop app', 'install', {}, 'main') : ''}`) : S.mode === 'local' ? card('Where it’s kept', '<p class="soft">On this device only. Save a backup now and then, because clearing browser data removes it.</p>') : ''}</div>`;
 }
-const PAGES = { home, plan, routines, reset, year, goals, bucket, money: moneyPage, travel, household, prefs };
+const PAGES = { home, calendar: () => calendarPage(), events: () => eventsPage(), social: () => socialPage(), plan, routines, reset, year, goals, bucket, money: moneyPage, travel, household, prefs };
